@@ -3,10 +3,10 @@ import type { RefreshTokenPayload } from '~~/server/utils/auth'
 import { eq } from 'drizzle-orm'
 import { verify } from 'paseto-ts/v4'
 import { users } from '~~/server/database/schemas'
-import { clearAuthCookies, issueSession, toFullUserPayload } from '~~/server/utils/session'
+import { clearAuthCookies, issueSession, REFRESH_COOKIE_NAME, toFullUserPayload } from '~~/server/utils/session'
 
 export default defineEventHandler(async (event) => {
-  const refreshToken = getCookie(event, 'auth-refresh-token')
+  const refreshToken = getCookie(event, REFRESH_COOKIE_NAME)
 
   if (!refreshToken) {
     throw createError({ status: 401, statusText: 'Refresh token is missing.' })

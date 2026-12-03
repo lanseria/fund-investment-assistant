@@ -11,6 +11,13 @@ type UserRow = typeof users.$inferSelect
 export const ACCESS_TOKEN_TTL_DAYS = 15
 export const REFRESH_TOKEN_TTL_MONTHS = 1
 
+/**
+ * Cookie 名带项目前缀。多个项目在同一主机不同端口部署时共用浏览器 Cookie 罐
+ * (Cookie 不按端口隔离), 使用通用的 auth-token 会被其他项目登录时覆盖, 互相踢下线。
+ */
+export const AUTH_COOKIE_NAME = 'fund-auth-token'
+export const REFRESH_COOKIE_NAME = 'fund-auth-refresh-token'
+
 /** 返回给前端的完整用户数据 */
 export function toFullUserPayload(user: UserRow): UserPayload {
   return {
@@ -64,13 +71,13 @@ async function issueRefreshToken(user: UserRow) {
 }
 
 function setAuthCookies(event: H3Event, accessToken: { token: string, exp: Date }, refreshToken: { token: string, exp: Date }) {
-  setCookie(event, 'auth-token', accessToken.token, {
+  setCookie(event, AUTH_COOKIE_NAME, accessToken.token, {
     httpOnly: true,
     expires: accessToken.exp,
     path: '/',
     sameSite: 'lax',
   })
-  setCookie(event, 'auth-refresh-token', refreshToken.token, {
+  setCookie(event, REFRESH_COOKIE_NAME, refreshToken.token, {
     httpOnly: true,
     expires: refreshToken.exp,
     path: '/',
@@ -80,8 +87,8 @@ function setAuthCookies(event: H3Event, accessToken: { token: string, exp: Date 
 
 /** 清除会话 Cookie,用于强制重新登录的场景 */
 export function clearAuthCookies(event: H3Event) {
-  deleteCookie(event, 'auth-token', { path: '/' })
-  deleteCookie(event, 'auth-refresh-token', { path: '/' })
+  deleteCookie(event, AUTH_COOKIE_NAME, { path: '/' })
+  deleteCookie(event, REFRESH_COOKIE_NAME, { path: '/' })
 }
 
 /**

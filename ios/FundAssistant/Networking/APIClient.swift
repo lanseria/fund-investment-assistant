@@ -175,7 +175,7 @@ final class APIClient: Sendable {
         }
     }
 
-    /// POST /api/auth/refresh：依靠 auth-refresh-token Cookie 刷新会话。
+    /// POST /api/auth/refresh：依靠 fund-auth-refresh-token Cookie 刷新会话。
     @discardableResult
     func refreshSession() async -> Bool {
         do {

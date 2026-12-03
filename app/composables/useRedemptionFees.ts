@@ -110,6 +110,56 @@ export function useRedemptionFees(holding: Ref<Holding>) {
     lastBuyStatus.value.days >= 30 ? 'i-carbon-shield-check' : 'i-carbon-hourglass',
   )
 
+  // 基金名称旁的最近买入时点提示:无近买/≥30天 绿、[7,30)天 黄、<7天 红
+  // 注意:recentTransactions 仅包含最近 7 笔已确认交易,更多历史买入会被截断
+  const nameBuyBadge = computed(() => {
+    const txs = holding.value.recentTransactions || []
+    const lastBuy = txs.find(t => t.type === 'buy' || t.type === 'convert_in')
+
+    if (!lastBuy) {
+      // 列表已取满 7 笔,且最旧一笔仍在 30 天内时,其之前可能存在被截断的买入,无法判定
+      const oldest = txs.at(-1)
+      if (txs.length >= 7 && oldest && differenceInDays(new Date(), parseISO(oldest.date)) < 30) {
+        return {
+          label: '待定',
+          icon: 'i-carbon-help',
+          class: 'border-gray-200 text-gray-400 bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-500',
+          title: '最近 7 笔交易均为卖出/转出且都在 30 天内,更早的买入已被截断,无法判定最近的买入时点',
+        }
+      }
+      return {
+        label: '无近买',
+        icon: 'i-carbon-shield-check',
+        class: 'border-green-200 text-green-600 bg-green-50 dark:border-green-800/50 dark:bg-green-900/20 dark:text-green-400',
+        title: '最近 7 笔交易中无买入记录,持有期充足,赎回费风险低',
+      }
+    }
+
+    const diffDays = differenceInDays(new Date(), parseISO(lastBuy.date))
+    if (diffDays < 7) {
+      return {
+        label: `${diffDays}天前`,
+        icon: 'i-carbon-warning-alt',
+        class: 'border-red-200 text-red-600 bg-red-50 animate-pulse dark:border-red-800/50 dark:bg-red-900/20 dark:text-red-400',
+        title: `最近买入于 ${lastBuy.date},距今 ${diffDays} 天(7 天内),卖出可能面临高额赎回费`,
+      }
+    }
+    if (diffDays < 30) {
+      return {
+        label: `${diffDays}天前`,
+        icon: 'i-carbon-hourglass',
+        class: 'border-amber-200 text-amber-600 bg-amber-50 dark:border-amber-800/50 dark:bg-amber-900/20 dark:text-amber-400',
+        title: `最近买入于 ${lastBuy.date},距今 ${diffDays} 天(7-30 天),赎回费可能未降至最低档`,
+      }
+    }
+    return {
+      label: `${diffDays}天前`,
+      icon: 'i-carbon-shield-check',
+      class: 'border-green-200 text-green-600 bg-green-50 dark:border-green-800/50 dark:bg-green-900/20 dark:text-green-400',
+      title: `最近买入于 ${lastBuy.date},距今 ${diffDays} 天(已超 30 天),赎回费风险低`,
+    }
+  })
+
   // 对话框内持有期提示配色(文字色加深,适合大区域显示)
   const dialogHoldingStatusClass = computed(() => {
     const { days, isSafe } = lastBuyStatus.value
@@ -127,6 +177,7 @@ export function useRedemptionFees(holding: Ref<Holding>) {
     lastBuyStatus,
     holdingBadgeClass,
     holdingBadgeIcon,
+    nameBuyBadge,
     dialogHoldingStatusClass,
   }
 }

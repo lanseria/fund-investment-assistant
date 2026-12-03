@@ -1,6 +1,7 @@
 // server/middleware/auth.ts
 import type { UserPayload } from '~~/server/utils/auth'
 import { decrypt } from 'paseto-ts/v4'
+import { AUTH_COOKIE_NAME } from '~~/server/utils/session'
 
 const PUBLIC_API_ROUTES = [
   '/api/auth/login',
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
     return
 
   // 直接从 cookie 中获取 token
-  const token = getCookie(event, 'auth-token')
+  const token = getCookie(event, AUTH_COOKIE_NAME)
 
   if (!token) {
     throw createError({
@@ -44,7 +45,7 @@ export default defineEventHandler(async (event) => {
   catch (error: any) {
     // 当解密失败（如密钥轮换导致 invalid authentication tag）时，
     // 主动清除无效的 Cookie，防止客户端一直发送错误的 Token
-    deleteCookie(event, 'auth-token', { path: '/' })
+    deleteCookie(event, AUTH_COOKIE_NAME, { path: '/' })
 
     // 降级日志级别为 warn，因为这是预期的认证失败，不是系统崩溃
     console.warn(`Token validation failed for path ${path}:`, error.message)

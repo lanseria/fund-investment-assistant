@@ -317,12 +317,12 @@ class MockHandler(BaseHTTPRequestHandler):
 
         if path == "/api/auth/login":
             return self._send(200, {"user": USER, "token": "mock-token"}, extra_headers={
-                "Set-Cookie": "auth-token=mock-access; Path=/; HttpOnly; SameSite=Lax, "
-                              "auth-refresh-token=mock-refresh; Path=/; HttpOnly; SameSite=Lax",
+                "Set-Cookie": "fund-auth-token=mock-access; Path=/; HttpOnly; SameSite=Lax, "
+                              "fund-auth-refresh-token=mock-refresh; Path=/; HttpOnly; SameSite=Lax",
             })
         if path == "/api/auth/refresh":
             return self._send(200, USER, extra_headers={
-                "Set-Cookie": "auth-token=mock-access; Path=/; HttpOnly; SameSite=Lax",
+                "Set-Cookie": "fund-auth-token=mock-access; Path=/; HttpOnly; SameSite=Lax",
             })
         if path == "/api/auth/logout":
             return self._send(204)

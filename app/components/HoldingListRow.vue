@@ -36,6 +36,7 @@ const {
   lastBuyStatus,
   holdingBadgeClass,
   holdingBadgeIcon,
+  nameBuyBadge,
   dialogHoldingStatusClass,
 } = useRedemptionFees(toRef(props, 'holding'))
 
@@ -195,6 +196,17 @@ function hideProfitDetail() {
         <NuxtLink :to="targetUserId ? `/fund/${holding.code}?userId=${targetUserId}` : `/fund/${holding.code}`" class="truncate transition-colors hover:text-primary-hover">
           {{ holding.name }}
         </NuxtLink>
+
+        <!-- 最近买入时点提示:≥30天/无近买 绿、7-30天 黄、<7天 红 -->
+        <span
+          v-if="holding.holdingAmount !== null"
+          class="text-[10px] font-normal px-1.5 py-0.5 border rounded inline-flex flex-shrink-0 gap-1 cursor-help items-center"
+          :class="nameBuyBadge.class"
+          :title="nameBuyBadge.title"
+        >
+          <div :class="nameBuyBadge.icon" />
+          {{ nameBuyBadge.label }}
+        </span>
       </div>
 
       <!-- 优化后的基金代码与交易状态行 -->
