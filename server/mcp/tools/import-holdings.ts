@@ -15,16 +15,17 @@ export default defineMcpTool({
   },
   handler: async ({ holdings, overwrite }) => {
     // 1. 认证检查
-    const event = useEvent()
-    const userId = event.context.userId
+    const userId = useMcpUserId()
 
     if (!userId) {
       return {
         isError: true,
-        content: [{
-          type: 'text',
-          text: 'Authentication required. Please provide a valid API key.',
-        }],
+        content: [
+          {
+            type: 'text',
+            text: 'Authentication required. Please provide a valid API key.',
+          },
+        ],
       }
     }
 
@@ -51,19 +52,23 @@ export default defineMcpTool({
       lines.push('可调用 get_portfolio 查看导入后的最新持仓。')
 
       return {
-        content: [{
-          type: 'text',
-          text: lines.join('\n'),
-        }],
+        content: [
+          {
+            type: 'text',
+            text: lines.join('\n'),
+          },
+        ],
       }
     }
     catch (error: any) {
       return {
         isError: true,
-        content: [{
-          type: 'text',
-          text: `导入失败: ${error.message}`,
-        }],
+        content: [
+          {
+            type: 'text',
+            text: `导入失败: ${error.message}`,
+          },
+        ],
       }
     }
   },

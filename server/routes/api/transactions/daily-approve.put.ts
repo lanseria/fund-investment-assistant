@@ -10,14 +10,16 @@ const approveSchema = z.object({
   userId: z.number().int().optional(),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // 1. 鉴权
   const user = getUserFromEvent(event)
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   const { date, userId } = await approveSchema.parseAsync(body)
 
   // 2. Admin 可以为任何人核准，否则只能核准自己的
-  const targetUserId = (user.role === 'admin' && userId) ? userId : user.id
+  const targetUserId = (user.role === 'admin' && userId)
+    ? userId
+    : user.id
 
   const db = useDb()
 

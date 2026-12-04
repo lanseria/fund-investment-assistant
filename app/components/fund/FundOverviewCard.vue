@@ -23,7 +23,9 @@ const sectionTitle = 'text-xs font-medium tracking-wide color-fade flex gap-1.5 
 function profitColor(v: number | null | undefined) {
   if (v === null || v === undefined || v === 0)
     return 'text-gray-500 dark:text-gray-400'
-  return v > 0 ? 'text-red-500 dark:text-red-400' : 'text-green-500 dark:text-green-400'
+  return v > 0
+    ? 'text-red-500 dark:text-red-400'
+    : 'text-green-500 dark:text-green-400'
 }
 
 /** 基金类型元信息 */
@@ -31,7 +33,7 @@ const fundTypeMeta: Record<string, { label: string, icon: string }> = {
   open: { label: '场外基金', icon: 'i-carbon-currency' },
   qdii_lof: { label: '场内/LOF', icon: 'i-carbon-chart-line' },
 }
-const fundType = computed(() => fundTypeMeta[props.detail.fundType] ?? fundTypeMeta.open)
+const fundType = computed(() => fundTypeMeta[props.detail.fundType] ?? fundTypeMeta.open!)
 
 /** 待确认交易类型 → 文案与徽章配色（买入红 / 卖出绿，A股口径） */
 const txTypeMeta: Record<string, { label: string, cls: string }> = {

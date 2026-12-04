@@ -3,8 +3,18 @@ const authStore = useAuthStore()
 const { cycleTheme, currentTheme } = useTheme()
 
 const menuItems = computed(() => [
-  { to: '/account', icon: 'i-carbon-dashboard', label: '账户总览', admin: false },
-  { to: '/account/personal-info', icon: 'i-carbon-user-avatar', label: '个人信息', admin: false },
+  {
+    to: '/account',
+    icon: 'i-carbon-dashboard',
+    label: '账户总览',
+    admin: false,
+  },
+  {
+    to: '/account/personal-info',
+    icon: 'i-carbon-user-avatar',
+    label: '个人信息',
+    admin: false,
+  },
 ])
 
 const adminMenuItems = computed(() => [

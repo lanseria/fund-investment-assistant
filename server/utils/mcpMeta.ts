@@ -28,7 +28,9 @@ export interface McpMeta {
 export function isoWithLocalOffset(date: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   const offsetMin = -date.getTimezoneOffset()
-  const sign = offsetMin >= 0 ? '+' : '-'
+  const sign = offsetMin >= 0
+    ? '+'
+    : '-'
   const abs = Math.abs(offsetMin)
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
 }
@@ -54,9 +56,13 @@ export function buildMcpMeta(options: {
 }): McpMeta {
   return {
     as_of: options.asOf ?? null,
-    ...(options.asOfNote ? { as_of_note: options.asOfNote } : {}),
+    ...(options.asOfNote
+      ? { as_of_note: options.asOfNote }
+      : {}),
     generated_at: isoWithLocalOffset(),
-    currency: options.currency === undefined ? 'CNY' : options.currency,
+    currency: options.currency === undefined
+      ? 'CNY'
+      : options.currency,
     unit_convention: 'percent_values_are_percent_not_ratio',
     staleness: options.staleness ?? {},
   }

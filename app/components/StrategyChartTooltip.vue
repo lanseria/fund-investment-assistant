@@ -27,7 +27,10 @@ const { data: chartData, pending, error } = useAsyncData(
     }
   },
   {
-    watch: [() => props.fundCode, () => props.strategyKey],
+    watch: [
+      () => props.fundCode,
+      () => props.strategyKey,
+    ],
   },
 )
 

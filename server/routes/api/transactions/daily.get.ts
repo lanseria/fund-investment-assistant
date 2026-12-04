@@ -1,11 +1,12 @@
 // server/routes/api/transactions/daily.get.ts
 import BigNumber from 'bignumber.js' //
 import { desc, eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { funds, fundTransactions } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // 验证用户已登录
   getUserFromEvent(event)
 
@@ -13,14 +14,16 @@ export default defineEventHandler(async (event) => {
   const dateStr = query.date as string
 
   if (!dateStr) {
-    throw createError({ status: 400, statusText: 'Date is required (YYYY-MM-DD)' })
+    throw new HTTPError({ status: 400, statusText: 'Date is required (YYYY-MM-DD)' })
   }
 
   const db = useDb()
 
   // 1. 获取所有用户 (按用户名排序)，包括可用现金
   const allUsers = await db.query.users.findMany({
-    orderBy: (users, { asc }) => [asc(users.username)],
+    orderBy: (users, { asc }) => [
+      asc(users.username),
+    ],
     columns: {
       id: true,
       username: true,
@@ -46,7 +49,9 @@ export default defineEventHandler(async (event) => {
       continue
 
     // 优先使用今日实时估值，否则使用昨日净值
-    const price = h.fund.todayEstimateNav ? Number(h.fund.todayEstimateNav) : Number(h.fund.yesterdayNav)
+    const price = h.fund.todayEstimateNav
+      ? Number(h.fund.todayEstimateNav)
+      : Number(h.fund.yesterdayNav)
     const shares = new BigNumber(h.shares)
     const costPrice = new BigNumber(h.costPrice || 0)
 

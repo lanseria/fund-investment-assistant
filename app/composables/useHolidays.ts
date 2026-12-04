@@ -54,5 +54,10 @@ export function useHolidayData() {
 
   onMounted(load)
 
-  return { groups, ranges, isLoaded, reload: load }
+  return {
+    groups,
+    ranges,
+    isLoaded,
+    reload: load,
+  }
 }

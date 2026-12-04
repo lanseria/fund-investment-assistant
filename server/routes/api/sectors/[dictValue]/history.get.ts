@@ -1,5 +1,6 @@
 import { format, subDays } from 'date-fns'
 import { and, desc, eq, gte } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { sectorBindings, sectorCapitalHistory } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
@@ -9,13 +10,13 @@ import { useDb } from '~~/server/utils/db'
  * 路径参数 dictValue 为项目板块 value（对应 funds.sector）。
  * query: days - 查询最近 N 天（默认 90）
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // 需要登录
   getUserFromEvent(event)
 
   const dictValue = getRouterParam(event, 'dictValue')
   if (!dictValue)
-    throw createError({ status: 400, statusText: 'dictValue 是必需的' })
+    throw new HTTPError({ status: 400, statusText: 'dictValue 是必需的' })
 
   const query = getQuery(event)
   const days = Math.min(Math.max(Number(query.days) || 90, 1), 365)
@@ -55,7 +56,9 @@ export default defineEventHandler(async (event) => {
       eq(sectorCapitalHistory.sectorCode, binding.sectorCode),
       gte(sectorCapitalHistory.date, startDate),
     ),
-    orderBy: [desc(sectorCapitalHistory.date)],
+    orderBy: [
+      desc(sectorCapitalHistory.date),
+    ],
     limit: days,
   })
 
@@ -65,11 +68,21 @@ export default defineEventHandler(async (event) => {
   // 3. 组装图表数据
   const history = {
     dates: records.map(r => r.date),
-    mainStrength: records.map(r => r.mainStrength !== null ? Number(r.mainStrength) : null),
-    mainCapital: records.map(r => r.mainCapital !== null ? Number(r.mainCapital) : null),
-    mainHidden: records.map(r => r.mainHidden !== null ? Number(r.mainHidden) : null),
-    retailCapital: records.map(r => r.retailCapital !== null ? Number(r.retailCapital) : null),
-    changePercent: records.map(r => r.changePercent !== null ? Number(r.changePercent) : null),
+    mainStrength: records.map(r => r.mainStrength !== null
+      ? Number(r.mainStrength)
+      : null),
+    mainCapital: records.map(r => r.mainCapital !== null
+      ? Number(r.mainCapital)
+      : null),
+    mainHidden: records.map(r => r.mainHidden !== null
+      ? Number(r.mainHidden)
+      : null),
+    retailCapital: records.map(r => r.retailCapital !== null
+      ? Number(r.retailCapital)
+      : null),
+    changePercent: records.map(r => r.changePercent !== null
+      ? Number(r.changePercent)
+      : null),
     actions: records.map(r => r.mainAction ?? ''),
   }
 
@@ -79,11 +92,21 @@ export default defineEventHandler(async (event) => {
     ? {
         date: latestRecord.date,
         mainAction: latestRecord.mainAction,
-        mainStrength: latestRecord.mainStrength !== null ? Number(latestRecord.mainStrength) : null,
-        mainCapital: latestRecord.mainCapital !== null ? Number(latestRecord.mainCapital) : null,
-        mainHidden: latestRecord.mainHidden !== null ? Number(latestRecord.mainHidden) : null,
-        retailCapital: latestRecord.retailCapital !== null ? Number(latestRecord.retailCapital) : null,
-        changePercent: latestRecord.changePercent !== null ? Number(latestRecord.changePercent) : null,
+        mainStrength: latestRecord.mainStrength !== null
+          ? Number(latestRecord.mainStrength)
+          : null,
+        mainCapital: latestRecord.mainCapital !== null
+          ? Number(latestRecord.mainCapital)
+          : null,
+        mainHidden: latestRecord.mainHidden !== null
+          ? Number(latestRecord.mainHidden)
+          : null,
+        retailCapital: latestRecord.retailCapital !== null
+          ? Number(latestRecord.retailCapital)
+          : null,
+        changePercent: latestRecord.changePercent !== null
+          ? Number(latestRecord.changePercent)
+          : null,
       }
     : null
 

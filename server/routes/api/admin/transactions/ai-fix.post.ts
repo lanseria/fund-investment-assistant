@@ -1,6 +1,7 @@
 /* eslint-disable no-console */
 import type { AiModel } from '~~/shared/ai-models'
 import { and, eq, inArray, ne, sql } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { aiExecutionLogs, fundTransactions, users } from '~~/server/database/schemas'
 import { getAiTradeDecisions } from '~~/server/utils/aiTrader'
@@ -15,22 +16,22 @@ const AiFixSchema = z.object({
   model: z.enum(AI_MODELS as unknown as [AiModel, ...AiModel[]]),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const operator = getUserFromEvent(event)
 
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   let parsedBody
   try {
     parsedBody = await AiFixSchema.parseAsync(body)
   }
   catch (e: any) {
-    throw createError({ status: 400, statusText: `Invalid JSON format: ${e.message}` })
+    throw new HTTPError({ status: 400, statusText: `Invalid JSON format: ${e.message}` })
   }
 
   const { userId, date, model } = parsedBody
 
   if (operator.role !== 'admin' && operator.id !== userId) {
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only or self access' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only or self access' })
   }
 
   const db = useDb()
@@ -47,11 +48,11 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!targetUser) {
-    throw createError({ status: 404, statusText: 'Target user not found' })
+    throw new HTTPError({ status: 404, statusText: 'Target user not found' })
   }
 
   if (!targetUser.aiSystemPrompt || !targetUser.aiSystemPrompt.trim()) {
-    throw createError({ status: 400, statusText: 'Target user has no AI system prompt configured' })
+    throw new HTTPError({ status: 400, statusText: 'Target user has no AI system prompt configured' })
   }
 
   if (targetUser.aiOperating) {
@@ -121,7 +122,7 @@ export default defineEventHandler(async (event) => {
               relatedId = insertedIds.get(relatedIndex)
             }
             else {
-              throw createError({
+              throw new HTTPError({
                 status: 400,
                 statusText: `Decision at index ${index} refers to relatedIndex ${relatedIndex} which has not been processed yet.`,
               })
@@ -132,9 +133,15 @@ export default defineEventHandler(async (event) => {
             userId,
             fundCode: d.fundCode,
             type: d.action,
-            status: targetUser.aiMode === 'auto' ? 'pending' : 'draft',
-            orderAmount: d.amount ? String(d.amount) : null,
-            orderShares: d.shares ? String(d.shares) : null,
+            status: targetUser.aiMode === 'auto'
+              ? 'pending'
+              : 'draft',
+            orderAmount: d.amount
+              ? String(d.amount)
+              : null,
+            orderShares: d.shares
+              ? String(d.shares)
+              : null,
             orderDate: date,
             note: `[AI修正] ${d.reason || ''}`,
             relatedId,

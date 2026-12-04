@@ -125,8 +125,12 @@ async function handleTradeSubmit(payload: any) {
 }
 
 async function handleDeleteTransaction(tx: any) {
-  const typeText = tx.type === 'buy' ? '买入' : '卖出'
-  const amountText = tx.type === 'buy' ? `金额 ${tx.orderAmount}元` : `份额 ${tx.orderShares}份`
+  const typeText = tx.type === 'buy'
+    ? '买入'
+    : '卖出'
+  const amountText = tx.type === 'buy'
+    ? `金额 ${tx.orderAmount}元`
+    : `份额 ${tx.orderShares}份`
   if (confirm(`确认撤销这笔交易申请吗？\n\n${typeText} - ${amountText}\n申请日期: ${tx.orderDate}`)) {
     try {
       await holdingStore.deleteTransaction(tx.id)

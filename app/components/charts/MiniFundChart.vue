@@ -42,7 +42,9 @@ const chartOption = computed<EChartsOption>(() => {
   // 根据首尾数据判断整体趋势，决定图表颜色
   const firstNav = props.history[0]?.nav ?? 0
   const lastNav = props.history.at(-1)?.nav ?? 0
-  const mainColor = lastNav >= firstNav ? '#ef4444' : '#22c55e' // 红涨绿跌
+  const mainColor = lastNav >= firstNav
+    ? '#ef4444'
+    : '#22c55e' // 红涨绿跌
 
   // 信号点映射逻辑
   const mapSignalsToMarkPoints = (signalType: '买入' | '卖出') => {
@@ -51,7 +53,10 @@ const chartOption = computed<EChartsOption>(() => {
       .filter(s => s.signal.trim() === signalType)
       .map(s => ({
         name: signalType,
-        coord: [s.latestDate, Number(s.latestClose)],
+        coord: [
+          s.latestDate,
+          Number(s.latestClose),
+        ],
         symbol: isBuy ? 'circle' : 'triangle',
         symbolRotate: isBuy ? 0 : 180,
         symbolSize: 8,
@@ -106,7 +111,9 @@ const chartOption = computed<EChartsOption>(() => {
         }
       }
 
-      let val = txList[0].confirmedNav ? Number(txList[0].confirmedNav) : null
+      let val = txList[0].confirmedNav
+        ? Number(txList[0].confirmedNav)
+        : null
       if (!val) {
         const historyPoint = props.history.find(h => h.date === date)
         if (historyPoint)
@@ -117,7 +124,9 @@ const chartOption = computed<EChartsOption>(() => {
         return
 
       markPoints.push({
-        name: isMixed ? `交易-混合` : `交易-${firstType}`,
+        name: isMixed
+          ? `交易-混合`
+          : `交易-${firstType}`,
         coord: [date, val],
         symbol,
         symbolSize: 8, // Mini版图标尺寸缩小
@@ -178,15 +187,26 @@ const chartOption = computed<EChartsOption>(() => {
   }
 
   return {
-    grid: { top: 8, right: 8, bottom: 16, left: 8 },
-    xAxis: { type: 'category', show: false, data: props.history.map(p => p.date) },
+    grid: {
+      top: 8,
+      right: 8,
+      bottom: 16,
+      left: 8,
+    },
+    xAxis: {
+      type: 'category',
+      show: false,
+      data: props.history.map(p => p.date),
+    },
     yAxis: [
       {
         type: 'value',
         scale: true,
         axisLabel: { show: false },
         axisTick: { show: false },
-        splitLine: { lineStyle: { color: '#e5e7eb', opacity: 0.35 } },
+        splitLine: {
+          lineStyle: { color: '#e5e7eb', opacity: 0.35 },
+        },
       },
       {
         type: 'value',
@@ -216,9 +236,30 @@ const chartOption = computed<EChartsOption>(() => {
         },
       },
       // 简化均线
-      { name: 'MA5', type: 'line', yAxisIndex: 0, data: props.history.map(p => p.ma5), showSymbol: false, lineStyle: { width: 1, type: 'dashed', opacity: 0.5 } },
-      { name: 'MA20', type: 'line', yAxisIndex: 0, data: props.history.map(p => p.ma20), showSymbol: false, lineStyle: { width: 1, type: 'dashed', opacity: 0.5 } },
-      { name: 'MA120', type: 'line', yAxisIndex: 0, data: props.history.map(p => p.ma120), showSymbol: false, lineStyle: { width: 1, type: 'dashed', opacity: 0.5 } },
+      {
+        name: 'MA5',
+        type: 'line',
+        yAxisIndex: 0,
+        data: props.history.map(p => p.ma5),
+        showSymbol: false,
+        lineStyle: { width: 1, type: 'dashed', opacity: 0.5 },
+      },
+      {
+        name: 'MA20',
+        type: 'line',
+        yAxisIndex: 0,
+        data: props.history.map(p => p.ma20),
+        showSymbol: false,
+        lineStyle: { width: 1, type: 'dashed', opacity: 0.5 },
+      },
+      {
+        name: 'MA120',
+        type: 'line',
+        yAxisIndex: 0,
+        data: props.history.map(p => p.ma120),
+        showSymbol: false,
+        lineStyle: { width: 1, type: 'dashed', opacity: 0.5 },
+      },
       ...buildTransactionBarSeries(),
     ],
   }

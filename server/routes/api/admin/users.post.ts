@@ -1,3 +1,4 @@
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { users } from '~~/server/database/schemas'
 import { getUserFromEvent, hashPassword } from '~~/server/utils/auth'
@@ -8,13 +9,13 @@ const createUserSchema = z.object({
   role: z.enum(['admin', 'user']),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin') {
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
   }
 
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   const { username, password, role } = await createUserSchema.parseAsync(body)
 
   const db = useDb()
@@ -24,6 +25,6 @@ export default defineEventHandler(async (event) => {
     role,
   })
 
-  setResponseStatus(event, 201) // Created
+  event.res.status = 201 // Created
   return { message: 'User created successfully.' }
 })

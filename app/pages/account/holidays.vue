@@ -15,7 +15,9 @@ const toast = useToast()
 const { data: holidayGroups, pending, refresh } = await useAsyncData(
   'admin-holidays',
   () => apiFetch<HolidayYearGroup[]>('/api/holidays'),
-  { default: () => [] as HolidayYearGroup[] },
+  {
+    default: () => [] as HolidayYearGroup[],
+  },
 )
 
 // --- 导入弹窗 ---

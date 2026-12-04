@@ -20,20 +20,32 @@ const router = useRouter()
 // 使用 computed 实现双向绑定同步到 URL Query
 const activePeriod = computed<LeaderboardPeriod>({
   get: () => (route.query.period as LeaderboardPeriod) || '1d',
-  set: val => router.replace({ query: { ...route.query, period: val } }),
+  set: val => router.replace({
+    query: { ...route.query, period: val },
+  }),
 })
 
 // 仅 AI 筛选，同步到 URL Query
 const aiOnly = computed<boolean>({
   get: () => route.query.aiOnly === 'true',
-  set: val => router.replace({ query: { ...route.query, aiOnly: val ? 'true' : undefined } }),
+  set: val => router.replace({
+    query: {
+      ...route.query,
+      aiOnly: val ? 'true' : undefined,
+    },
+  }),
 })
 
 // 切换周期/筛选时自动重新请求
 const { data: leaderboardData, pending, error } = useAsyncData(
   'leaderboard',
   () => apiFetch<LeaderboardUser[]>('/api/leaderboard', {
-    params: { period: activePeriod.value, ...(aiOnly.value ? { aiOnly: true } : {}) },
+    params: {
+      period: activePeriod.value,
+      ...(aiOnly.value
+        ? { aiOnly: true }
+        : {}),
+    },
   }),
   {
     watch: [activePeriod, aiOnly],
@@ -46,7 +58,11 @@ const sortKey = ref<'periodProfit' | 'periodProfitRate' | 'periodProfitRateOnCos
 const { data: trendData, pending: trendPending } = useAsyncData(
   'leaderboard-trend',
   () => apiFetch<LeaderboardTrendUser[]>('/api/leaderboard/trend', {
-    params: { ...(aiOnly.value ? { aiOnly: true } : {}) },
+    params: {
+      ...(aiOnly.value
+        ? { aiOnly: true }
+        : {}),
+    },
   }),
   {
     watch: [aiOnly],

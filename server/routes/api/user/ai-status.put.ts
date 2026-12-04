@@ -11,9 +11,9 @@ const updateAiConfigSchema = z.object({
   availableCash: z.number().optional(),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   const data = await updateAiConfigSchema.parseAsync(body)
 
   const db = useDb()

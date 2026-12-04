@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { holdings, users } from '~~/server/database/schemas'
 import { getUserFromEvent, hashPassword } from '~~/server/utils/auth'
@@ -9,13 +10,13 @@ const cloneUserSchema = z.object({
   newUsername: z.string().min(3, '用户名至少3位'),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin') {
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
   }
 
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   const { sourceUserId, newUsername } = await cloneUserSchema.parseAsync(body)
   const db = useDb()
 
@@ -25,7 +26,7 @@ export default defineEventHandler(async (event) => {
   })
 
   if (existingUser) {
-    throw createError({ status: 409, statusText: `用户名 ${newUsername} 已存在` })
+    throw new HTTPError({ status: 409, statusText: `用户名 ${newUsername} 已存在` })
   }
 
   // 2. 获取源用户（确认存在）
@@ -34,7 +35,7 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!sourceUser) {
-    throw createError({ status: 404, statusText: '源用户不存在' })
+    throw new HTTPError({ status: 404, statusText: '源用户不存在' })
   }
 
   // 3. 事务处理：创建新用户并复制持仓

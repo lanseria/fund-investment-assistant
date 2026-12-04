@@ -1,4 +1,4 @@
-import type { H3Event } from 'h3'
+import type { RequestEvent } from 'nuxt/schema'
 import type { users } from '~~/server/database/schemas'
 import type { RefreshTokenPayload, UserPayload } from '~~/server/utils/auth'
 import { addDays, addMonths } from 'date-fns'
@@ -70,7 +70,7 @@ async function issueRefreshToken(user: UserRow) {
   return { token, exp }
 }
 
-function setAuthCookies(event: H3Event, accessToken: { token: string, exp: Date }, refreshToken: { token: string, exp: Date }) {
+function setAuthCookies(event: RequestEvent, accessToken: { token: string, exp: Date }, refreshToken: { token: string, exp: Date }) {
   setCookie(event, AUTH_COOKIE_NAME, accessToken.token, {
     httpOnly: true,
     expires: accessToken.exp,
@@ -86,7 +86,7 @@ function setAuthCookies(event: H3Event, accessToken: { token: string, exp: Date 
 }
 
 /** 清除会话 Cookie,用于强制重新登录的场景 */
-export function clearAuthCookies(event: H3Event) {
+export function clearAuthCookies(event: RequestEvent) {
   deleteCookie(event, AUTH_COOKIE_NAME, { path: '/' })
   deleteCookie(event, REFRESH_COOKIE_NAME, { path: '/' })
 }
@@ -97,7 +97,7 @@ export function clearAuthCookies(event: H3Event) {
  * 登录与刷新共用本函数,刷新时轮换 refresh token(滑动会话):
  * 活跃用户持续续期不掉线,不活跃用户在 1 个月后自然过期。
  */
-export async function issueSession(event: H3Event, user: UserRow) {
+export async function issueSession(event: RequestEvent, user: UserRow) {
   const [accessToken, refreshToken] = await Promise.all([
     issueAccessToken(user),
     issueRefreshToken(user),

@@ -9,17 +9,25 @@ const props = defineProps<{
 const mode = ref<'rate' | 'amount'>('amount') // amount: 收益额, rate: 收益率
 
 const colorMode = useColorMode()
-provide(THEME_KEY, computed(() => colorMode.value === 'dark' ? 'dark' : 'default'))
+provide(THEME_KEY, computed(() => colorMode.value === 'dark'
+  ? 'dark'
+  : 'default'))
 
 const chartOption = computed<EChartsOption>(() => {
   const isDark = colorMode.value === 'dark'
   const textColor = isDark ? '#d1d5db' : '#374151'
 
   const dates = props.history.map(p => p.date)
-  const values = props.history.map(p => mode.value === 'amount' ? p.totalProfit : p.totalProfitRate)
+  const values = props.history.map(p => mode.value === 'amount'
+    ? p.totalProfit
+    : p.totalProfitRate)
 
-  const lineColor = mode.value === 'amount' ? '#f59e0b' : '#3b82f6' // 黄色金额，蓝色收益率
-  const areaColor = mode.value === 'amount' ? '#f59e0b' : '#3b82f6'
+  const lineColor = mode.value === 'amount'
+    ? '#f59e0b'
+    : '#3b82f6' // 黄色金额，蓝色收益率
+  const areaColor = mode.value === 'amount'
+    ? '#f59e0b'
+    : '#3b82f6'
 
   return {
     tooltip: {
@@ -27,17 +35,31 @@ const chartOption = computed<EChartsOption>(() => {
       formatter: (params: any) => {
         const p = params[0]
         const val = p.value
-        const label = mode.value === 'amount' ? '累计收益' : '累计收益率'
-        const unit = mode.value === 'amount' ? '元' : '%'
+        const label = mode.value === 'amount'
+          ? '累计收益'
+          : '累计收益率'
+        const unit = mode.value === 'amount'
+          ? '元'
+          : '%'
         return `${p.axisValue}<br/>${label}: <span style="font-weight:bold">${val}${unit}</span>`
       },
     },
-    grid: { top: 30, right: 20, bottom: 20, left: 50, containLabel: true },
+    grid: {
+      top: 30,
+      right: 20,
+      bottom: 20,
+      left: 50,
+      containLabel: true,
+    },
     xAxis: {
       type: 'category',
       data: dates,
       axisLabel: { color: textColor },
-      axisLine: { lineStyle: { color: isDark ? '#4b5563' : '#e5e7eb' } },
+      axisLine: {
+        lineStyle: {
+          color: isDark ? '#4b5563' : '#e5e7eb',
+        },
+      },
     },
     yAxis: {
       type: 'value',
@@ -45,9 +67,15 @@ const chartOption = computed<EChartsOption>(() => {
       axisLabel: {
         color: textColor,
         // 确保返回值始终为 string 类型
-        formatter: (val: number) => mode.value === 'rate' ? `${val}%` : `${val}`,
+        formatter: (val: number) => mode.value === 'rate'
+          ? `${val}%`
+          : `${val}`,
       },
-      splitLine: { lineStyle: { color: isDark ? '#374151' : '#f3f4f6' } },
+      splitLine: {
+        lineStyle: {
+          color: isDark ? '#374151' : '#f3f4f6',
+        },
+      },
     },
     series: [
       {

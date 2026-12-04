@@ -1,3 +1,4 @@
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { getUserFromEvent } from '~~/server/utils/auth'
 
@@ -13,14 +14,14 @@ const holdingUpdateSchema = z.object({
   path: ['shares'],
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
   const code = getRouterParam(event, 'code')
   if (!code)
-    throw createError({ status: 400, statusText: '需要提供基金代码。' })
+    throw new HTTPError({ status: 400, statusText: '需要提供基金代码。' })
 
   try {
-    const body = await readBody(event)
+    const body = await event.req.json().catch(() => ({}))
     const data = await holdingUpdateSchema.parseAsync(body)
     const { operationStrategy, ...holdingData } = data
     const updated = await updateHolding(user.id, code, holdingData)
@@ -31,12 +32,12 @@ export default defineEventHandler(async (event) => {
   }
   catch (error) {
     if (error instanceof HoldingNotFoundError || error instanceof FundNotFoundError)
-      throw createError({ status: 404, statusText: error.message })
+      throw new HTTPError({ status: 404, statusText: error.message })
 
     if (error instanceof z.ZodError)
-      throw createError({ status: 400, statusText: error.message || '输入数据无效。' })
+      throw new HTTPError({ status: 400, statusText: error.message || '输入数据无效。' })
 
     console.error(`更新基金 ${code} 时出错:`, error)
-    throw createError({ status: 500, statusText: '服务器内部错误' })
+    throw new HTTPError({ status: 500, statusText: '服务器内部错误' })
   }
 })

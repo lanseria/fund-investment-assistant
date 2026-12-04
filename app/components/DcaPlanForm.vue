@@ -89,7 +89,9 @@ function handleSubmit() {
     fundCode: formData.fundCode,
     amount: formData.amount ?? undefined,
     frequency: formData.frequency,
-    anchorDay: formData.frequency === 'daily' || formData.frequency === 'biweekly' ? null : formData.anchorDay,
+    anchorDay: formData.frequency === 'daily' || formData.frequency === 'biweekly'
+      ? null
+      : formData.anchorDay,
   })
 }
 </script>

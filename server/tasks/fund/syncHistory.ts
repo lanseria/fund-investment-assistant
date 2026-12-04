@@ -21,10 +21,14 @@ export default defineTask({
       try {
         const latestRecord = await db.query.navHistory.findFirst({
           where: eq(navHistory.code, fund.code),
-          orderBy: [desc(navHistory.navDate)],
+          orderBy: [
+            desc(navHistory.navDate),
+          ],
         })
 
-        const startDate = latestRecord ? format(addDays(parseISO(latestRecord.navDate), 1), 'yyyy-MM-dd') : undefined
+        const startDate = latestRecord
+          ? format(addDays(parseISO(latestRecord.navDate), 1), 'yyyy-MM-dd')
+          : undefined
         const historyData = await fetchFundHistory(fund.code, startDate)
 
         if (!historyData.length)

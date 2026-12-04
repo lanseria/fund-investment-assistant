@@ -23,7 +23,9 @@ const sortOrder = ref<'asc' | 'desc'>('desc')
 
 function handleSetSort(key: SortableKey) {
   if (sortKey.value === key) {
-    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
+    sortOrder.value = sortOrder.value === 'asc'
+      ? 'desc'
+      : 'asc'
   }
   else {
     sortKey.value = key
@@ -40,7 +42,9 @@ const displayData = computed(() => {
     data.sort((a, b) => {
       const valA = a[sortKey.value!] ?? -Infinity
       const valB = b[sortKey.value!] ?? -Infinity
-      return sortOrder.value === 'asc' ? Number(valA) - Number(valB) : Number(valB) - Number(valA)
+      return sortOrder.value === 'asc'
+        ? Number(valA) - Number(valB)
+        : Number(valB) - Number(valA)
     })
   }
   return data

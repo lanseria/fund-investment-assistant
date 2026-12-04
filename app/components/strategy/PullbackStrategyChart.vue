@@ -28,7 +28,9 @@ const props = defineProps<{
 }>()
 
 const colorMode = useColorMode()
-provide(THEME_KEY, computed(() => colorMode.value === 'dark' ? 'dark' : 'default'))
+provide(THEME_KEY, computed(() => colorMode.value === 'dark'
+  ? 'dark'
+  : 'default'))
 
 /** 明暗两套调色板：与 FundChart 保持同一套约定 */
 function palette() {
@@ -82,7 +84,9 @@ const chartOption = computed<EChartsOption>(() => {
     return [
       {
         yAxis: z.low,
-        itemStyle: { color: isPrimary ? c.zonePrimary : c.zone },
+        itemStyle: {
+          color: isPrimary ? c.zonePrimary : c.zone,
+        },
         label: {
           show: true,
           position: 'insideTopLeft' as const,
@@ -101,7 +105,12 @@ const chartOption = computed<EChartsOption>(() => {
     const lv = props.levels
     levelLines.push({
       yAxis: lv.entry,
-      lineStyle: { color: c.nav, type: 'solid' as const, width: 1.2, opacity: 0.9 },
+      lineStyle: {
+        color: c.nav,
+        type: 'solid' as const,
+        width: 1.2,
+        opacity: 0.9,
+      },
       label: lineLabel(`进场参考 ${lv.entry.toFixed(4)}`, c.nav),
     })
     levelLines.push({
@@ -112,7 +121,12 @@ const chartOption = computed<EChartsOption>(() => {
     lv.targets.forEach((t) => {
       levelLines.push({
         yAxis: t.nav,
-        lineStyle: { color: c.target, type: 'dashed' as const, width: 1, opacity: 0.85 },
+        lineStyle: {
+          color: c.target,
+          type: 'dashed' as const,
+          width: 1,
+          opacity: 0.85,
+        },
         label: lineLabel(`${t.r}R 止盈 ${t.nav.toFixed(4)}·减${t.portionPct}%`, c.target),
       })
     })
@@ -137,7 +151,11 @@ const chartOption = computed<EChartsOption>(() => {
 
   return {
     title: props.title
-      ? { text: props.title, left: 'center', textStyle: { fontSize: 14, color: c.text } }
+      ? {
+          text: props.title,
+          left: 'center',
+          textStyle: { fontSize: 14, color: c.text },
+        }
       : undefined,
     tooltip: {
       trigger: 'axis',
@@ -146,25 +164,51 @@ const chartOption = computed<EChartsOption>(() => {
       borderColor: c.tooltipBorder,
       textStyle: { color: c.text, fontSize: 12 },
       formatter: (params: any) => {
-        const list = Array.isArray(params) ? params : [params]
+        const list = Array.isArray(params)
+          ? params
+          : [params]
         const head = list[0]?.axisValue ?? ''
         const rows = list
           .filter((item: any) => item.value !== null && item.value !== undefined)
-          .map((item: any) => `<div style="display:flex;justify-content:space-between;gap:12px"><span>${item.marker}${item.seriesName}</span><b>${typeof item.value === 'number' ? item.value.toFixed(4) : item.value}</b></div>`)
+          .map((item: any) => `<div style="display:flex;justify-content:space-between;gap:12px"><span>${item.marker}${item.seriesName}</span><b>${typeof item.value === 'number'
+            ? item.value.toFixed(4)
+            : item.value}</b></div>`)
         const mark = list.find((item: any) => item.data?.fullData)?.data?.fullData
-        const markRow = mark ? `<div style="margin-top:4px;color:${c.textMuted}">${mark.reason ?? ''}</div>` : ''
+        const markRow = mark
+          ? `<div style="margin-top:4px;color:${c.textMuted}">${mark.reason ?? ''}</div>`
+          : ''
         return `<div style="font-weight:600;margin-bottom:4px">${head}</div>${rows.join('')}${markRow}`
       },
     },
     legend: {
       top: props.title ? 28 : 0,
       textStyle: { color: c.text },
-      data: [`净值`, `EMA${p.emaFast}`, `EMA${p.emaMid}`, `EMA${p.emaSlow}`, '区间波动幅度'],
+      data: [
+        `净值`,
+        `EMA${p.emaFast}`,
+        `EMA${p.emaMid}`,
+        `EMA${p.emaSlow}`,
+        '区间波动幅度',
+      ],
     },
-    axisPointer: { link: [{ xAxisIndex: 'all' }] },
+    axisPointer: {
+      link: [
+        { xAxisIndex: 'all' },
+      ],
+    },
     grid: [
-      { left: 64, right: 24, top: props.title ? 56 : 32, height: '52%' },
-      { left: 64, right: 24, top: '76%', bottom: 44 },
+      {
+        left: 64,
+        right: 24,
+        top: props.title ? 56 : 32,
+        height: '52%',
+      },
+      {
+        left: 64,
+        right: 24,
+        top: '76%',
+        bottom: 44,
+      },
     ],
     xAxis: [
       {
@@ -172,7 +216,9 @@ const chartOption = computed<EChartsOption>(() => {
         data: dates,
         boundaryGap: false,
         axisLabel: { show: false },
-        axisLine: { lineStyle: { color: c.axisLine } },
+        axisLine: {
+          lineStyle: { color: c.axisLine },
+        },
       },
       {
         type: 'category',
@@ -180,16 +226,23 @@ const chartOption = computed<EChartsOption>(() => {
         data: dates,
         boundaryGap: false,
         axisLabel: { color: c.textMuted, fontSize: 10 },
-        axisLine: { lineStyle: { color: c.axisLine } },
+        axisLine: {
+          lineStyle: { color: c.axisLine },
+        },
       },
     ],
     yAxis: [
       {
         type: 'value',
         scale: true,
-        axisLabel: { color: c.text, formatter: (val: number) => val.toFixed(3) },
+        axisLabel: {
+          color: c.text,
+          formatter: (val: number) => val.toFixed(3),
+        },
         axisLine: { show: false },
-        splitLine: { lineStyle: { color: c.splitLine } },
+        splitLine: {
+          lineStyle: { color: c.splitLine },
+        },
       },
       {
         type: 'value',
@@ -197,11 +250,19 @@ const chartOption = computed<EChartsOption>(() => {
         scale: true,
         axisLabel: { color: c.textMuted, fontSize: 10, formatter: '{value}%' },
         axisLine: { show: false },
-        splitLine: { lineStyle: { color: c.splitLine } },
+        splitLine: {
+          lineStyle: { color: c.splitLine },
+        },
       },
     ],
     dataZoom: [
-      { type: 'inside', xAxisIndex: [0, 1], start: 55, end: 100, zoomOnMouseWheel: false },
+      {
+        type: 'inside',
+        xAxisIndex: [0, 1],
+        start: 55,
+        end: 100,
+        zoomOnMouseWheel: false,
+      },
       {
         type: 'slider',
         xAxisIndex: [0, 1],
@@ -230,13 +291,18 @@ const chartOption = computed<EChartsOption>(() => {
         markLine: { symbol: 'none', silent: true, data: levelLines },
         markPoint: {
           symbolSize: 26,
-          data: [...buyMarks, ...sellMarks],
+          data: [
+            ...buyMarks,
+            ...sellMarks,
+          ],
           label: {
             show: true,
             color: '#fff',
             fontSize: 10,
             fontWeight: 'bold' as const,
-            formatter: (params: any) => (params.name === '买入' ? 'B' : 'S'),
+            formatter: (params: any) => (params.name === '买入'
+              ? 'B'
+              : 'S'),
           },
         },
       },
@@ -264,7 +330,12 @@ const chartOption = computed<EChartsOption>(() => {
         data: emaSlow,
         showSymbol: false,
         connectNulls: false,
-        lineStyle: { width: 1, type: 'dashed', opacity: 0.8, color: c.emaSlow },
+        lineStyle: {
+          width: 1,
+          type: 'dashed',
+          opacity: 0.8,
+          color: c.emaSlow,
+        },
         itemStyle: { color: c.emaSlow },
       },
       {

@@ -1,18 +1,21 @@
 import BigNumber from 'bignumber.js'
+import { HTTPError } from 'nitro/h3'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin') {
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
   }
 
   const db = useDb()
 
   // 1. 获取所有用户
   const usersList = await db.query.users.findMany({
-    orderBy: (users, { asc }) => [asc(users.createdAt)],
+    orderBy: (users, { asc }) => [
+      asc(users.createdAt),
+    ],
     columns: {
       id: true,
       username: true,
@@ -39,7 +42,9 @@ export default defineEventHandler(async (event) => {
       continue
 
     // 优先使用今日实时估值，否则使用昨日净值
-    const price = h.fund.todayEstimateNav ? Number(h.fund.todayEstimateNav) : Number(h.fund.yesterdayNav)
+    const price = h.fund.todayEstimateNav
+      ? Number(h.fund.todayEstimateNav)
+      : Number(h.fund.yesterdayNav)
     const shares = new BigNumber(h.shares || 0)
     const value = shares.multipliedBy(price).toNumber()
 

@@ -57,7 +57,9 @@ export const useChatStore = defineStore('chat', () => {
 
   /** 切换展示模式（panel ↔ dialog） */
   function toggleDisplayMode() {
-    displayMode.value = displayMode.value === 'panel' ? 'dialog' : 'panel'
+    displayMode.value = displayMode.value === 'panel'
+      ? 'dialog'
+      : 'panel'
   }
 
   /** 加载会话列表 */
@@ -243,7 +245,9 @@ export const useChatStore = defineStore('chat', () => {
   function handleSseEvent(eventName: string, dataStr: string, msg: ChatMessage) {
     let payload: any = {}
     try {
-      payload = dataStr ? JSON.parse(dataStr) : {}
+      payload = dataStr
+        ? JSON.parse(dataStr)
+        : {}
     }
     catch {
       payload = {}

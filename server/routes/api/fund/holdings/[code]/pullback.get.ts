@@ -1,4 +1,5 @@
 import { desc, eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { funds, navHistory } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
@@ -12,11 +13,11 @@ import { PULLBACK_LIMITATIONS, PULLBACK_PARAMS, PULLBACK_STATUS_LABEL } from '~~
  * 对场外基金不可执行（场内 ETF/LOF 请参考通用策略图），因此场内直接返回 supported = false。
  * 返回内容为基金级数据（与用户无关），仓位建议由前端结合账户资产计算。
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   getUserFromEvent(event)
   const code = getRouterParam(event, 'code')
   if (!code)
-    throw createError({ status: 400, statusText: '基金代码不能为空。' })
+    throw new HTTPError({ status: 400, statusText: '基金代码不能为空。' })
 
   const db = useDb()
   const fund = await db.query.funds.findFirst({
@@ -24,7 +25,7 @@ export default defineEventHandler(async (event) => {
     columns: { code: true, name: true, fundType: true },
   })
   if (!fund)
-    throw createError({ status: 404, statusText: '未找到该基金。' })
+    throw new HTTPError({ status: 404, statusText: '未找到该基金。' })
 
   const base = {
     code: fund.code,
@@ -56,7 +57,10 @@ export default defineEventHandler(async (event) => {
 
   // 取最近 400 条已确认净值（升序）：覆盖 EMA50、近 6 月涨幅（126 个交易日）与摆动结构
   const rows = await db.select().from(navHistory).where(eq(navHistory.code, code)).orderBy(desc(navHistory.navDate)).limit(400)
-  const history = rows.reverse().map(r => ({ date: r.navDate, nav: Number(r.nav) }))
+  const history = rows.reverse().map(r => ({
+    date: r.navDate,
+    nav: Number(r.nav),
+  }))
 
   const analysis = analyzePullback(history)
   const latest = history[history.length - 1] ?? null

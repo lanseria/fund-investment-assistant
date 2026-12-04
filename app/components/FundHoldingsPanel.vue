@@ -19,7 +19,9 @@ const maxPct = computed(() => {
 })
 
 function barWidth(pct: number): string {
-  return maxPct.value > 0 ? `${(pct / maxPct.value) * 100}%` : '0%'
+  return maxPct.value > 0
+    ? `${(pct / maxPct.value) * 100}%`
+    : '0%'
 }
 
 // quote_date + quote_time 组合为行情更新时间,缺一时退化为另一者

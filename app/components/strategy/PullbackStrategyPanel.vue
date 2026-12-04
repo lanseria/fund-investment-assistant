@@ -19,7 +19,11 @@ const holdingStore = useHoldingStore()
 const { data, pending } = useAsyncData<PullbackStrategyResponse | null>(
   `fund-pullback-${props.code}`,
   () => apiFetch<PullbackStrategyResponse>(`/api/fund/holdings/${props.code}/pullback`).catch(() => null),
-  { lazy: true, server: false, default: () => null },
+  {
+    lazy: true,
+    server: false,
+    default: () => null,
+  },
 )
 
 const account = computed<PullbackAccount>(() => ({
@@ -60,12 +64,16 @@ const metricLabel = 'text-[10px] tracking-wide color-fade'
 const metricValue = 'font-mono tabular-nums text-sm'
 
 function num(v: number | null | undefined, digits = 4) {
-  return v === null || v === undefined || Number.isNaN(v) ? '—' : v.toFixed(digits)
+  return v === null || v === undefined || Number.isNaN(v)
+    ? '—'
+    : v.toFixed(digits)
 }
 function pct(v: number | null | undefined, digits = 2) {
   if (v === null || v === undefined || Number.isNaN(v))
     return '—'
-  return `${v > 0 ? '+' : ''}${v.toFixed(digits)}%`
+  return `${v > 0
+    ? '+'
+    : ''}${v.toFixed(digits)}%`
 }
 function lastOf(arr: (number | null)[] | undefined) {
   if (!arr || arr.length === 0)
@@ -84,14 +92,38 @@ const metrics = computed(() => {
   const s = d.series
   const st = d.structure
   return [
-    { label: `净值 ${d.latestDate ?? ''}`, value: num(d.latestNav) },
-    { label: `EMA${d.params.emaFast}`, value: num(lastOf(s.emaFast)) },
-    { label: `EMA${d.params.emaMid}`, value: num(lastOf(s.emaMid)) },
-    { label: `EMA${d.params.emaSlow}`, value: num(lastOf(s.emaSlow)) },
-    { label: '近1月涨幅', value: pct(st?.perf1m ?? null, 1) },
-    { label: '近3月涨幅', value: pct(st?.perf3m ?? null, 1) },
-    { label: '近6月涨幅', value: pct(st?.perf6m ?? null, 1) },
-    { label: `${d.params.contractionWindow}日区间波动`, value: pct(lastOf(s.rangePct) ?? null, 1) },
+    {
+      label: `净值 ${d.latestDate ?? ''}`,
+      value: num(d.latestNav),
+    },
+    {
+      label: `EMA${d.params.emaFast}`,
+      value: num(lastOf(s.emaFast)),
+    },
+    {
+      label: `EMA${d.params.emaMid}`,
+      value: num(lastOf(s.emaMid)),
+    },
+    {
+      label: `EMA${d.params.emaSlow}`,
+      value: num(lastOf(s.emaSlow)),
+    },
+    {
+      label: '近1月涨幅',
+      value: pct(st?.perf1m ?? null, 1),
+    },
+    {
+      label: '近3月涨幅',
+      value: pct(st?.perf3m ?? null, 1),
+    },
+    {
+      label: '近6月涨幅',
+      value: pct(st?.perf6m ?? null, 1),
+    },
+    {
+      label: `${d.params.contractionWindow}日区间波动`,
+      value: pct(lastOf(s.rangePct) ?? null, 1),
+    },
   ]
 })
 
@@ -106,22 +138,32 @@ const structureRows = computed(() => {
     {
       label: '强势前提',
       ok: st.strong,
-      text: st.strong ? st.strongReasons.join('；') : `未达门槛（近1月≥${d.params.strongPerf.m1}% / 近3月≥${d.params.strongPerf.m3}% / 近6月≥${d.params.strongPerf.m6}%，任一满足）`,
+      text: st.strong
+        ? st.strongReasons.join('；')
+        : `未达门槛（近1月≥${d.params.strongPerf.m1}% / 近3月≥${d.params.strongPerf.m3}% / 近6月≥${d.params.strongPerf.m6}%，任一满足）`,
     },
     {
       label: '回调低点抬高',
       ok: st.lowsRising === true,
-      text: st.lowsRising === null ? '摆动低点不足，无法判定' : (st.lowsRising ? `最近低点 ${lows}` : `低点未抬高：${lows}`),
+      text: st.lowsRising === null
+        ? '摆动低点不足，无法判定'
+        : (st.lowsRising
+            ? `最近低点 ${lows}`
+            : `低点未抬高：${lows}`),
     },
     {
       label: '波动收敛',
       ok: st.contracting,
-      text: st.contractionRatio === null ? '无法判定' : `近期/前期区间幅度 = ${st.contractionRatio}（≤${d.params.contractionRatio} 视为收敛）`,
+      text: st.contractionRatio === null
+        ? '无法判定'
+        : `近期/前期区间幅度 = ${st.contractionRatio}（≤${d.params.contractionRatio} 视为收敛）`,
     },
     {
       label: '站上均线',
       ok: st.aboveEma,
-      text: st.aboveEma ? `净值同时位于 EMA${d.params.emaFast} 与 EMA${d.params.emaMid} 上方` : `净值未同时站上 EMA${d.params.emaFast}/EMA${d.params.emaMid}`,
+      text: st.aboveEma
+        ? `净值同时位于 EMA${d.params.emaFast} 与 EMA${d.params.emaMid} 上方`
+        : `净值未同时站上 EMA${d.params.emaFast}/EMA${d.params.emaMid}`,
     },
     {
       label: '均线方向',

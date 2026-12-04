@@ -242,7 +242,9 @@ export function computePullbackRiskPlan(
 
   const totalAssets = Number(account?.totalAssets) || 0
   const cash = Number(account?.cash) || 0
-  const riskBase = totalAssets > 0 ? totalAssets : cash
+  const riskBase = totalAssets > 0
+    ? totalAssets
+    : cash
   if (!(riskBase > 0))
     return null
 
@@ -250,7 +252,9 @@ export function computePullbackRiskPlan(
   const sharesRaw = riskAmount / perShareRisk
   const amountExact = sharesRaw * entry
   // 现金未知（0）时不截断，仅在有确切现金时约束
-  const cashCap = cash > 0 ? cash : Number.POSITIVE_INFINITY
+  const cashCap = cash > 0
+    ? cash
+    : Number.POSITIVE_INFINITY
   const cappedByCash = amountExact > cashCap
   const capped = Math.min(amountExact, cashCap)
   let amount = Math.floor(capped / 10) * 10
@@ -267,8 +271,12 @@ export function computePullbackRiskPlan(
     amountExact: Number(amountExact.toFixed(2)),
     shares,
     actualRisk,
-    amountPctOfAssets: totalAssets > 0 ? Number((amount / totalAssets * 100).toFixed(2)) : 0,
-    amountPctOfCash: cash > 0 ? Number((amount / cash * 100).toFixed(2)) : 0,
+    amountPctOfAssets: totalAssets > 0
+      ? Number((amount / totalAssets * 100).toFixed(2))
+      : 0,
+    amountPctOfCash: cash > 0
+      ? Number((amount / cash * 100).toFixed(2))
+      : 0,
     cappedByCash,
   }
 }

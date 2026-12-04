@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { sectorBindings } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
@@ -20,12 +21,12 @@ const createBindingSchema = z.object({
  * 管理员接口：创建板块绑定关系（1对1）。
  * 校验：dictValue 唯一；东财板块存在于上游（上游不可达时允许创建）。
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin')
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
 
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   const data = await createBindingSchema.parseAsync(body)
 
   const db = useDb()
@@ -35,7 +36,7 @@ export default defineEventHandler(async (event) => {
     where: eq(sectorBindings.dictValue, data.dictValue),
   })
   if (existing)
-    throw createError({ status: 409, statusText: `项目板块 "${data.dictValue}" 已绑定东财板块 ${existing.sectorCode}，请先解绑` })
+    throw new HTTPError({ status: 409, statusText: `项目板块 "${data.dictValue}" 已绑定东财板块 ${existing.sectorCode}，请先解绑` })
 
   // 尝试从上游获取板块名称（同时校验板块代码存在）
   let sectorName = data.sectorName
@@ -54,6 +55,6 @@ export default defineEventHandler(async (event) => {
     })
     .returning()
 
-  setResponseStatus(event, 201)
+  event.res.status = 201
   return newBinding
 })

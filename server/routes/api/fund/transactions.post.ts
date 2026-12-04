@@ -1,3 +1,4 @@
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { fundTransactions } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
@@ -22,9 +23,9 @@ const transactionSchema = z.object({
   path: ['amount'],
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
 
   try {
     const data = await transactionSchema.parseAsync(body)
@@ -36,8 +37,12 @@ export default defineEventHandler(async (event) => {
       type: data.type,
       status: 'pending',
       // data.amount 为 null 或 undefined 时都会存储为 null，这是正确的
-      orderAmount: data.amount ? String(data.amount) : null,
-      orderShares: data.shares ? String(data.shares) : null,
+      orderAmount: data.amount
+        ? String(data.amount)
+        : null,
+      orderShares: data.shares
+        ? String(data.shares)
+        : null,
       orderDate: data.date,
     }).returning()
 
@@ -45,9 +50,9 @@ export default defineEventHandler(async (event) => {
   }
   catch (error) {
     if (error instanceof z.ZodError) {
-      throw createError({ status: 400, statusText: error.message || '输入无效' })
+      throw new HTTPError({ status: 400, statusText: error.message || '输入无效' })
     }
     console.error('保存交易记录失败:', error)
-    throw createError({ status: 500, statusText: '服务器内部错误' })
+    throw new HTTPError({ status: 500, statusText: '服务器内部错误' })
   }
 })

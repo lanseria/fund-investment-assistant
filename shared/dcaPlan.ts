@@ -10,7 +10,15 @@ import { isTradingDay } from './market'
 export type DcaFrequency = 'daily' | 'weekly' | 'biweekly' | 'monthly'
 
 /** weekday 下标 → 中文名 (与 date-fns getDay 一致: 0=周日) */
-const WEEKDAY_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const
+const WEEKDAY_LABELS = [
+  '周日',
+  '周一',
+  '周二',
+  '周三',
+  '周四',
+  '周五',
+  '周六',
+] as const
 
 /**
  * 计算下一次计划扣款日 (YYYY-MM-DD)。
@@ -28,7 +36,9 @@ export function computeNextExecutionDate(
   anchorDay?: number | null,
   holidays?: HolidayRanges,
 ): string {
-  const from = startOfDay(typeof fromDate === 'string' ? parseISO(fromDate) : fromDate)
+  const from = startOfDay(typeof fromDate === 'string'
+    ? parseISO(fromDate)
+    : fromDate)
   let next = nextScheduledDate(from, frequency, anchorDay)
   // 非交易日顺延到下一交易日 (周末 + 法定节假日)
   while (!isTradingDay(next, holidays).isTrading)
@@ -38,7 +48,12 @@ export function computeNextExecutionDate(
 
 /** 定投频率展示文案 */
 export function frequencyLabel(frequency: DcaFrequency): string {
-  const labels: Record<DcaFrequency, string> = { daily: '每天', weekly: '每周', biweekly: '每两周', monthly: '每月' }
+  const labels: Record<DcaFrequency, string> = {
+    daily: '每天',
+    weekly: '每周',
+    biweekly: '每两周',
+    monthly: '每月',
+  }
   return labels[frequency]
 }
 
@@ -46,8 +61,11 @@ export function frequencyLabel(frequency: DcaFrequency): string {
 export function anchorDayLabel(frequency: DcaFrequency, anchorDay?: number | null): string {
   if (frequency === 'daily' || frequency === 'biweekly' || !anchorDay)
     return ''
-  if (frequency === 'weekly')
-    return WEEKDAY_LABELS[anchorDay] ? `每${WEEKDAY_LABELS[anchorDay]}` : ''
+  if (frequency === 'weekly') {
+    return WEEKDAY_LABELS[anchorDay]
+      ? `每${WEEKDAY_LABELS[anchorDay]}`
+      : ''
+  }
   return `每月${anchorDay}日`
 }
 
@@ -62,12 +80,16 @@ function nextScheduledDate(from: Date, frequency: DcaFrequency, anchorDay?: numb
   if (frequency === 'monthly') {
     const day = clampAnchorDay(anchorDay, 1, 28)
     const candidate = new Date(from.getFullYear(), from.getMonth(), day)
-    return candidate > from ? candidate : addMonths(candidate, 1)
+    return candidate > from
+      ? candidate
+      : addMonths(candidate, 1)
   }
 
   const day = clampAnchorDay(anchorDay, 1, 5)
   const diff = ((day - getDay(from)) % 7 + 7) % 7
-  return addDays(from, diff === 0 ? 7 : diff)
+  return addDays(from, diff === 0
+    ? 7
+    : diff)
 }
 
 /** 锚点越界时收敛到合法区间,避免脏数据导致推算出无效日期 */

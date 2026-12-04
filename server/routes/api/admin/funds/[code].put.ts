@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { funds } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
@@ -11,22 +12,22 @@ const updateFundSchema = z.object({
   fundType: z.enum(['open', 'qdii_lof']).optional(),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // 权限校验
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin')
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
 
   const code = getRouterParam(event, 'code')
   if (!code)
-    throw createError({ status: 400, statusText: '基金代码 (code) 是必需的' })
+    throw new HTTPError({ status: 400, statusText: '基金代码 (code) 是必需的' })
 
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   const data = await updateFundSchema.parseAsync(body)
 
   // 至少提供一个可编辑字段
   if (Object.keys(data).length === 0)
-    throw createError({ status: 400, statusText: '请至少提供一个要修改的字段' })
+    throw new HTTPError({ status: 400, statusText: '请至少提供一个要修改的字段' })
 
   const db = useDb()
   const [updatedFund] = await db.update(funds)
@@ -35,7 +36,7 @@ export default defineEventHandler(async (event) => {
     .returning()
 
   if (!updatedFund)
-    throw createError({ status: 404, statusText: `未找到基金 ${code}` })
+    throw new HTTPError({ status: 404, statusText: `未找到基金 ${code}` })
 
   return updatedFund
 })

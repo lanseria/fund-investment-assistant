@@ -1,3 +1,4 @@
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { dictionaryData } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
@@ -11,14 +12,14 @@ const createDataSchema = z.object({
   sortOrder: z.number().int().optional().default(0),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // 权限校验：确保只有管理员可以操作
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin')
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
 
   // 读取并验证请求体
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   const data = await createDataSchema.parseAsync(body)
 
   const db = useDb()
@@ -33,6 +34,6 @@ export default defineEventHandler(async (event) => {
     .returning()
 
   // 设置响应状态码为 201 Created
-  setResponseStatus(event, 201)
+  event.res.status = 201
   return newItem
 })

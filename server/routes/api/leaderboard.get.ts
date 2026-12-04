@@ -1,7 +1,8 @@
 import type { LeaderboardPeriod } from '~/types/leaderboard'
+import { HTTPError } from 'nitro/h3'
 import { getLeaderboardData } from '~~/server/utils/leaderboard'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const query = getQuery(event)
   const period = (query.period as LeaderboardPeriod) || '1d'
   const aiOnly = query.aiOnly === 'true' || query.aiOnly === '1'
@@ -12,7 +13,7 @@ export default defineEventHandler(async (event) => {
   }
   catch (error) {
     console.error(`获取排行榜数据(${period})时出错:`, error)
-    throw createError({
+    throw new HTTPError({
       status: 500,
       statusText: '获取排行榜数据失败。',
     })

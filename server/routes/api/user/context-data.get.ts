@@ -1,7 +1,9 @@
+import { HTTPError } from 'nitro/h3'
+import { buildAiContext } from '~~/server/utils/aiTrader/context'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { getUserHoldingsAndSummary } from '~~/server/utils/holdingAnalysis'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
 
   try {
@@ -16,7 +18,7 @@ export default defineEventHandler(async (event) => {
   }
   catch (error: any) {
     console.error(`获取用户上下文数据失败 (User: ${user.username}):`, error)
-    throw createError({
+    throw new HTTPError({
       status: 500,
       statusText: '无法生成上下文数据',
     })

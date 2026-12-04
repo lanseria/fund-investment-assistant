@@ -15,7 +15,9 @@ export interface RedemptionFeeTier {
  */
 export function parseRateValue(rate: string): number | null {
   const m = rate.match(/(\d+(?:\.\d+)?)/)
-  return m ? Number(m[1]) : null
+  return m
+    ? Number(m[1])
+    : null
 }
 
 /**
@@ -35,9 +37,13 @@ export function parsePeriodRange(period: string): { lower: number, upper: number
     return null
   const lowerMatch = period.match(/大于等于\s*(\d+)\s*天/)
   const upperMatch = period.match(/小于(等于)?\s*(\d+)\s*天/)
-  const lower = lowerMatch ? Number(lowerMatch[1]) : 0
+  const lower = lowerMatch
+    ? Number(lowerMatch[1])
+    : 0
   // "小于N天" 为开区间(上限 N),"小于等于N天" 为闭区间(上限 N+1)
-  const upper = upperMatch ? Number(upperMatch[2]) + (upperMatch[1] ? 1 : 0) : Number.POSITIVE_INFINITY
+  const upper = upperMatch
+    ? Number(upperMatch[2]) + (upperMatch[1] ? 1 : 0)
+    : Number.POSITIVE_INFINITY
   return { lower, upper }
 }
 

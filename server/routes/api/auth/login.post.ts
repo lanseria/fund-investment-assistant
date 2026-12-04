@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 import { eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { users } from '~~/server/database/schemas'
 import { hashPassword, needsRehash, verifyPassword } from '~~/server/utils/auth'
@@ -10,8 +11,8 @@ const loginSchema = z.object({
   password: z.string(),
 })
 
-export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
+export default defineHandler(async (event) => {
+  const body = await event.req.json().catch(() => ({}))
   const { username, password } = await loginSchema.parseAsync(body)
 
   const db = useDb()
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
   const isValid = user && await verifyPassword(user.password, password)
 
   if (!isValid || !user) {
-    throw createError({
+    throw new HTTPError({
       status: 401,
       statusText: '用户名或密码错误。',
     })

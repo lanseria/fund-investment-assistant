@@ -3,6 +3,7 @@
 import BigNumber from 'bignumber.js'
 import { addDays, format, parseISO } from 'date-fns'
 import { desc, eq } from 'drizzle-orm'
+import { $fetch } from 'ofetch'
 import { fundFees, funds, navHistory } from '~~/server/database/schemas'
 import { fetchFundHistory } from '~~/server/utils/dataFetcher'
 import { useDb } from '~~/server/utils/db'
@@ -37,7 +38,9 @@ interface FundInfoResponse {
  */
 export async function findOrCreateFund(code: string, fundType: 'open' | 'qdii_lof') {
   const db = useDb()
-  let fund = await db.query.funds.findFirst({ where: eq(funds.code, code) })
+  let fund = await db.query.funds.findFirst({
+    where: eq(funds.code, code),
+  })
 
   if (!fund) {
     const config = useRuntimeConfig()
@@ -73,13 +76,17 @@ export async function findOrCreateFund(code: string, fundType: 'open' | 'qdii_lo
     }
 
     // 重新查询,确保返回含最新 yesterdayNav 的完整记录
-    fund = await db.query.funds.findFirst({ where: eq(funds.code, code) })
+    fund = await db.query.funds.findFirst({
+      where: eq(funds.code, code),
+    })
 
     // 新基金立即自算一次估值(填充 todayEstimateNav/percentageChange 等),
     // 避免添加后这三个字段为 null 直到下次定时任务才更新。
     try {
       await syncSingleFundSelfEstimate(code)
-      fund = await db.query.funds.findFirst({ where: eq(funds.code, code) })
+      fund = await db.query.funds.findFirst({
+        where: eq(funds.code, code),
+      })
     }
     catch (e) {
       console.error(`[AutoSync] 新基金 ${code} 首次估值获取失败:`, e)
@@ -131,17 +138,23 @@ export async function setFundOperationStrategy(code: string, operationStrategy: 
  */
 export async function syncSingleFundHistory(code: string): Promise<number> {
   const db = useDb()
-  const fund = await db.query.funds.findFirst({ where: eq(funds.code, code) })
+  const fund = await db.query.funds.findFirst({
+    where: eq(funds.code, code),
+  })
 
   if (!fund)
     throw new FundNotFoundError(code)
 
   const latestRecord = await db.query.navHistory.findFirst({
     where: eq(navHistory.code, code),
-    orderBy: [desc(navHistory.navDate)],
+    orderBy: [
+      desc(navHistory.navDate),
+    ],
   })
 
-  const startDate = latestRecord ? format(addDays(parseISO(latestRecord.navDate), 1), 'yyyy-MM-dd') : undefined
+  const startDate = latestRecord
+    ? format(addDays(parseISO(latestRecord.navDate), 1), 'yyyy-MM-dd')
+    : undefined
 
   const historyData = await fetchFundHistory(code, startDate)
   if (!historyData.length)
@@ -198,7 +211,9 @@ export async function fetchAndSaveFundFees(code: string): Promise<boolean> {
   await db.insert(fundFees).values({
     fundCode: code,
     purchaseFee,
-    redemptionFees: redemptionFees.length > 0 ? redemptionFees : null,
+    redemptionFees: redemptionFees.length > 0
+      ? redemptionFees
+      : null,
     managementFee,
     custodyFee,
     updatedAt: new Date(),
@@ -206,7 +221,9 @@ export async function fetchAndSaveFundFees(code: string): Promise<boolean> {
     target: fundFees.fundCode,
     set: {
       purchaseFee,
-      redemptionFees: redemptionFees.length > 0 ? redemptionFees : null,
+      redemptionFees: redemptionFees.length > 0
+        ? redemptionFees
+        : null,
       managementFee,
       custodyFee,
       updatedAt: new Date(),
@@ -233,7 +250,12 @@ export async function syncAllFundFees(): Promise<{ total: number, success: numbe
 
   if (missingFunds.length === 0) {
     console.log('[FundFees] 所有基金费率数据均已存在,无需补全。')
-    return { total: 0, success: 0, failed: 0, skipped: 0 }
+    return {
+      total: 0,
+      success: 0,
+      failed: 0,
+      skipped: 0,
+    }
   }
 
   console.log(`[FundFees] 开始为 ${missingFunds.length} 只缺失费率的基金补全数据...`)
@@ -260,5 +282,10 @@ export async function syncAllFundFees(): Promise<{ total: number, success: numbe
   }
 
   console.log(`[FundFees] 补全完成:成功 ${success},失败 ${failed},共 ${missingFunds.length} 只`)
-  return { total: missingFunds.length, success, failed, skipped: 0 }
+  return {
+    total: missingFunds.length,
+    success,
+    failed,
+    skipped: 0,
+  }
 }

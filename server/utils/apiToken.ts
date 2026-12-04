@@ -1,4 +1,4 @@
-import type { H3Event } from 'h3'
+import type { RequestEvent } from 'nuxt/schema'
 import { createHash, randomBytes } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { users } from '~~/server/database/schemas'
@@ -27,8 +27,8 @@ export function hashToken(token: string): string {
  * 如果验证成功返回 userId，否则返回 null
  * 注意：不要在这里抛出错误
  */
-export async function getMcpUser(event: H3Event): Promise<number | null> {
-  const authHeader = getHeader(event, 'authorization')
+export async function getMcpUser(event: RequestEvent): Promise<number | null> {
+  const authHeader = event.req.headers.get('authorization')
 
   if (!authHeader?.startsWith('Bearer ')) {
     return null

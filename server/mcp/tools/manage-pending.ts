@@ -12,16 +12,17 @@ export default defineMcpTool({
   },
   handler: async ({ action, transactionId }) => {
     // 1. 认证检查
-    const event = useEvent()
-    const userId = event.context.userId
+    const userId = useMcpUserId()
 
     if (!userId) {
       return {
         isError: true,
-        content: [{
-          type: 'text',
-          text: 'Authentication required. Please provide a valid API key.',
-        }],
+        content: [
+          {
+            type: 'text',
+            text: 'Authentication required. Please provide a valid API key.',
+          },
+        ],
       }
     }
 
@@ -51,7 +52,11 @@ export default defineMcpTool({
           .orderBy(desc(fundTransactions.createdAt))
 
         if (pendingTxs.length === 0) {
-          return { content: [{ type: 'text', text: '当前没有待处理的交易 (No pending transactions)。' }] }
+          return {
+            content: [
+              { type: 'text', text: '当前没有待处理的交易 (No pending transactions)。' },
+            ],
+          }
         }
 
         // 格式化输出，方便 AI 阅读
@@ -68,21 +73,33 @@ export default defineMcpTool({
         }))
 
         return {
-          content: [{
-            type: 'text',
-            text: JSON.stringify(formattedList, null, 2),
-          }],
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify(formattedList, null, 2),
+            },
+          ],
         }
       }
       catch (error: any) {
-        return { isError: true, content: [{ type: 'text', text: `查询失败: ${error.message}` }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: `查询失败: ${error.message}` },
+          ],
+        }
       }
     }
 
     // --- Action: Cancel (撤销) ---
     if (action === 'cancel') {
       if (!transactionId) {
-        return { isError: true, content: [{ type: 'text', text: '撤销操作必须提供 transactionId。' }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: '撤销操作必须提供 transactionId。' },
+          ],
+        }
       }
 
       try {
@@ -96,12 +113,22 @@ export default defineMcpTool({
         })
 
         if (!tx) {
-          return { isError: true, content: [{ type: 'text', text: `未找到 ID 为 ${transactionId} 的待处理或预操作交易，或该交易已执行。` }] }
+          return {
+            isError: true,
+            content: [
+              { type: 'text', text: `未找到 ID 为 ${transactionId} 的待处理或预操作交易，或该交易已执行。` },
+            ],
+          }
         }
 
         // 逻辑复用：基金转换的特殊处理
         if (tx.type === 'convert_in') {
-          return { isError: true, content: [{ type: 'text', text: `无法直接撤销 [转换转入] 交易。请撤销对应的 [转换转出] 交易，系统会自动级联删除。` }] }
+          return {
+            isError: true,
+            content: [
+              { type: 'text', text: `无法直接撤销 [转换转入] 交易。请撤销对应的 [转换转出] 交易，系统会自动级联删除。` },
+            ],
+          }
         }
 
         // 执行删除
@@ -121,17 +148,29 @@ export default defineMcpTool({
         })
 
         return {
-          content: [{
-            type: 'text',
-            text: `✅ 交易 (ID: ${transactionId}) 已成功撤销。`,
-          }],
+          content: [
+            {
+              type: 'text',
+              text: `✅ 交易 (ID: ${transactionId}) 已成功撤销。`,
+            },
+          ],
         }
       }
       catch (error: any) {
-        return { isError: true, content: [{ type: 'text', text: `撤销失败: ${error.message}` }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: `撤销失败: ${error.message}` },
+          ],
+        }
       }
     }
 
-    return { isError: true, content: [{ type: 'text', text: 'Invalid action.' }] }
+    return {
+      isError: true,
+      content: [
+        { type: 'text', text: 'Invalid action.' },
+      ],
+    }
   },
 })

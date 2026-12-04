@@ -65,16 +65,17 @@ export default defineMcpTool({
   },
   handler: async ({ fundCode, days }) => {
     // 1. 认证检查
-    const event = useEvent()
-    const userId = event.context.userId
+    const userId = useMcpUserId()
 
     if (!userId) {
       return {
         isError: true,
-        content: [{
-          type: 'text',
-          text: 'Authentication required. Please provide a valid API key.',
-        }],
+        content: [
+          {
+            type: 'text',
+            text: 'Authentication required. Please provide a valid API key.',
+          },
+        ],
       }
     }
 
@@ -88,7 +89,9 @@ export default defineMcpTool({
     if (!fund) {
       return {
         isError: true,
-        content: [{ type: 'text', text: `未找到基金代码: ${fundCode}。请确认该基金已添加到系统中。` }],
+        content: [
+          { type: 'text', text: `未找到基金代码: ${fundCode}。请确认该基金已添加到系统中。` },
+        ],
       }
     }
 
@@ -105,14 +108,18 @@ export default defineMcpTool({
     // 4. 获取最新策略信号
     const rawSignals = await db.query.strategySignals.findMany({
       where: eq(strategySignals.fundCode, fundCode),
-      orderBy: [desc(strategySignals.latestDate)],
+      orderBy: [
+        desc(strategySignals.latestDate),
+      ],
       limit: 10,
     })
 
     const activeSignals: Record<string, any> = {}
     rawSignals.forEach((s) => {
       if (!activeSignals[s.strategyName]) {
-        const metrics = (s.metrics && typeof s.metrics === 'object') ? { ...s.metrics as Record<string, any> } : {}
+        const metrics = (s.metrics && typeof s.metrics === 'object')
+          ? { ...s.metrics as Record<string, any> }
+          : {}
 
         activeSignals[s.strategyName] = {
           signal: s.signal, // 引擎原始中文文本（弃用，仅为兼容保留）
@@ -138,7 +145,9 @@ export default defineMcpTool({
         // 取最近 10 条（按日期倒序），随后反转为升序便于阅读短期趋势
         const recentRecords = await db.query.sectorCapitalHistory.findMany({
           where: eq(sectorCapitalHistory.sectorCode, binding.sectorCode),
-          orderBy: [desc(sectorCapitalHistory.date)],
+          orderBy: [
+            desc(sectorCapitalHistory.date),
+          ],
           limit: 10,
         })
         recentRecords.reverse()
@@ -164,17 +173,29 @@ export default defineMcpTool({
             ? {
                 date: latestRecord.date,
                 main_action: latestRecord.mainAction, // 抢筹 / 建仓 / 洗盘 / 出货
-                main_strength: latestRecord.mainStrength !== null ? Number(latestRecord.mainStrength) : null,
-                main_capital: latestRecord.mainCapital !== null ? Number(latestRecord.mainCapital) : null,
-                retail_capital: latestRecord.retailCapital !== null ? Number(latestRecord.retailCapital) : null,
-                main_hidden: latestRecord.mainHidden !== null ? Number(latestRecord.mainHidden) : null,
-                change_percent: latestRecord.changePercent !== null ? Number(latestRecord.changePercent) : null,
+                main_strength: latestRecord.mainStrength !== null
+                  ? Number(latestRecord.mainStrength)
+                  : null,
+                main_capital: latestRecord.mainCapital !== null
+                  ? Number(latestRecord.mainCapital)
+                  : null,
+                retail_capital: latestRecord.retailCapital !== null
+                  ? Number(latestRecord.retailCapital)
+                  : null,
+                main_hidden: latestRecord.mainHidden !== null
+                  ? Number(latestRecord.mainHidden)
+                  : null,
+                change_percent: latestRecord.changePercent !== null
+                  ? Number(latestRecord.changePercent)
+                  : null,
               }
             : null,
           recent_trend: recentRecords.map(r => ({
             date: r.date,
             main_action: r.mainAction,
-            main_strength: r.mainStrength !== null ? Number(r.mainStrength) : null,
+            main_strength: r.mainStrength !== null
+              ? Number(r.mainStrength)
+              : null,
           })),
         }
       }
@@ -185,7 +206,9 @@ export default defineMcpTool({
 
     // 6. 组装返回数据
     // history 是按时间正序排列的 (旧 -> 新)，所以最后一个是最新的
-    const currentPoint = history.length > 0 ? history.at(-1) : null
+    const currentPoint = history.length > 0
+      ? history.at(-1)
+      : null
     const navAsOf = currentPoint?.date ?? null
 
     // 乖离率：数值型 (%)，两位小数；均线缺失时为 null
@@ -193,7 +216,9 @@ export default defineMcpTool({
     const bias250Pct = computeBiasPct(currentPoint?.nav, currentPoint?.ma250)
 
     // 旧版 bias_20 为带 % 的字符串，仅为向后兼容保留（弃用）
-    const bias20Legacy = bias20Pct === null ? 'N/A' : `${bias20Pct.toFixed(2)}%`
+    const bias20Legacy = bias20Pct === null
+      ? 'N/A'
+      : `${bias20Pct.toFixed(2)}%`
 
     // 本地计算 RSI 6/12/24（Wilder 口径，与主流行情 App 一致）
     const closes = history.map(h => h.nav)
@@ -211,57 +236,61 @@ export default defineMcpTool({
 
     // [优化] 计算趋势描述
     const trendDescription = (currentPoint?.nav && currentPoint?.ma20)
-      ? (currentPoint.nav > currentPoint.ma20 ? 'Bullish (Above MA20)' : 'Bearish (Below MA20)')
+      ? (currentPoint.nav > currentPoint.ma20
+          ? 'Bullish (Above MA20)'
+          : 'Bearish (Below MA20)')
       : 'Unknown'
 
     return {
-      content: [{
-        type: 'text',
-        text: JSON.stringify({
-          meta: buildMcpMeta({
-            asOf: navAsOf,
-            asOfNote: 'meta.as_of 为最新已确认净值日期 (通常为 T-1)；板块资金基准日见 data.sector_capital.capital_as_of (通常为 T-0)；各策略信号基准日见 data.strategy_signals.*.as_of',
-            staleness: { nav: 'T-1', strategy_signals: 'T-1 或更早 (见各信号 as_of)', sector_capital: 'T-0' },
-          }),
-          data: {
-            info: {
-              code: fund.code,
-              name: fund.name,
-              sector: fund.sector || '未分类',
-              fund_type: fund.fundType,
-              // 全局操作策略 (所有用户共享, 可通过 manage_fund_strategy 修改)
-              operation_strategy: fund.operationStrategy || null,
-              latest_nav: currentPoint?.nav,
-              latest_date: currentPoint?.date,
-              nav_as_of: navAsOf,
-              price_unit: '元/份',
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({
+            meta: buildMcpMeta({
+              asOf: navAsOf,
+              asOfNote: 'meta.as_of 为最新已确认净值日期 (通常为 T-1)；板块资金基准日见 data.sector_capital.capital_as_of (通常为 T-0)；各策略信号基准日见 data.strategy_signals.*.as_of',
+              staleness: { nav: 'T-1', strategy_signals: 'T-1 或更早 (见各信号 as_of)', sector_capital: 'T-0' },
+            }),
+            data: {
+              info: {
+                code: fund.code,
+                name: fund.name,
+                sector: fund.sector || '未分类',
+                fund_type: fund.fundType,
+                // 全局操作策略 (所有用户共享, 可通过 manage_fund_strategy 修改)
+                operation_strategy: fund.operationStrategy || null,
+                latest_nav: currentPoint?.nav,
+                latest_date: currentPoint?.date,
+                nav_as_of: navAsOf,
+                price_unit: '元/份',
+              },
+              sector_capital: sectorCapital,
+              technical_analysis: {
+                as_of: navAsOf,
+                price_basis: 'confirmed_nav (已确认官方净值，非盘中估算)',
+                ma5: currentPoint?.ma5,
+                ma20: currentPoint?.ma20,
+                ma60: currentPoint?.ma60,
+                ma250: currentPoint?.ma250,
+                bias_20_pct: bias20Pct,
+                bias_20: bias20Legacy, // deprecated: 旧版带 % 字符串，仅为兼容保留
+                bias_250_pct: bias250Pct,
+                ...rsiByPeriod,
+                rsi_method: 'wilder_sma (通达信 SMA(X,N,1) 口径，与主流行情 App 的 RSI 一致)',
+                trend: trendDescription,
+              },
+              strategy_signals: activeSignals,
+              recent_price_action: recentHistory,
+              recent_price_action_meta: {
+                as_of: navAsOf,
+                requested_days: requestedDays,
+                returned_days: recentHistory.length,
+                note: '升序排列 (旧 -> 新)，最后一行为最新交易日；行数少于 requested_days 说明该基金历史净值不足',
+              },
             },
-            sector_capital: sectorCapital,
-            technical_analysis: {
-              as_of: navAsOf,
-              price_basis: 'confirmed_nav (已确认官方净值，非盘中估算)',
-              ma5: currentPoint?.ma5,
-              ma20: currentPoint?.ma20,
-              ma60: currentPoint?.ma60,
-              ma250: currentPoint?.ma250,
-              bias_20_pct: bias20Pct,
-              bias_20: bias20Legacy, // deprecated: 旧版带 % 字符串，仅为兼容保留
-              bias_250_pct: bias250Pct,
-              ...rsiByPeriod,
-              rsi_method: 'wilder_sma (通达信 SMA(X,N,1) 口径，与主流行情 App 的 RSI 一致)',
-              trend: trendDescription,
-            },
-            strategy_signals: activeSignals,
-            recent_price_action: recentHistory,
-            recent_price_action_meta: {
-              as_of: navAsOf,
-              requested_days: requestedDays,
-              returned_days: recentHistory.length,
-              note: '升序排列 (旧 -> 新)，最后一行为最新交易日；行数少于 requested_days 说明该基金历史净值不足',
-            },
-          },
-        }, null, 2),
-      }],
+          }, null, 2),
+        },
+      ],
     }
   },
 })

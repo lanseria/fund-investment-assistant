@@ -12,7 +12,12 @@ export default defineConfig({
     // 从而在测试中报 "[nuxt] instance unavailable"。改用全局注入桩函数(见测试文件)。
     environment: 'node',
     include: ['**/*.test.ts'],
-    exclude: ['node_modules/**', '.nuxt/**', '.output/**', 'dist/**'],
+    exclude: [
+      'node_modules/**',
+      '.nuxt/**',
+      '.output/**',
+      'dist/**',
+    ],
     globals: true,
   },
   resolve: {

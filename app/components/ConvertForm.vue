@@ -57,7 +57,10 @@ const safeShares = computed(() => {
   // 重建 FIFO 买入批次队列(仅基于可见的近期交易,按时间正序)
   const buyLots = (props.recentTransactions || [])
     .filter(t => (t.type === 'buy' || t.type === 'convert_in') && Number(t.shares) > 0)
-    .map(t => ({ date: t.date, shares: Number(t.shares) }))
+    .map(t => ({
+      date: t.date,
+      shares: Number(t.shares),
+    }))
     .sort((a, b) => parseISO(a.date).getTime() - parseISO(b.date).getTime())
 
   let safe = new BigNumber(0)
@@ -95,7 +98,10 @@ const penaltyAnalysis = computed<{ isShortTerm: boolean, penaltyShares: number, 
   // 用 FIFO 计算需收费的份额
   const buyLots = (props.recentTransactions || [])
     .filter(t => (t.type === 'buy' || t.type === 'convert_in') && Number(t.shares) > 0)
-    .map(t => ({ date: t.date, shares: Number(t.shares) }))
+    .map(t => ({
+      date: t.date,
+      shares: Number(t.shares),
+    }))
     .sort((a, b) => parseISO(a.date).getTime() - parseISO(b.date).getTime())
 
   const tierMap = new Map<number, BigNumber>()
@@ -109,7 +115,9 @@ const penaltyAnalysis = computed<{ isShortTerm: boolean, penaltyShares: number, 
 
     if (tiers && tiers.length > 0) {
       const matchedRate = matchRateForHoldingDays(tiers, diffDays)
-      const rate = matchedRate !== null ? matchedRate : 0
+      const rate = matchedRate !== null
+        ? matchedRate
+        : 0
       if (rate > 0) {
         const prev = tierMap.get(rate) || new BigNumber(0)
         tierMap.set(rate, prev.plus(take))
@@ -125,8 +133,13 @@ const penaltyAnalysis = computed<{ isShortTerm: boolean, penaltyShares: number, 
     remaining = remaining.minus(take)
   }
 
-  const tierBreakdown = [...tierMap.entries()]
-    .map(([rate, shares]) => ({ rate, shares: shares.toNumber() }))
+  const tierBreakdown = [
+    ...tierMap.entries(),
+  ]
+    .map(([rate, shares]) => ({
+      rate,
+      shares: shares.toNumber(),
+    }))
     .sort((a, b) => b.rate - a.rate)
   const totalPenalty = tierBreakdown.reduce((sum, t) => sum + t.shares, 0)
 

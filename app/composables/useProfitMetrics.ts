@@ -101,7 +101,9 @@ export function calcProfitMetrics(history: DailyProfitPoint[]): ProfitMetrics {
  */
 export function useProfitMetrics(history: Ref<DailyProfitPoint[] | null | undefined> | ComputedRef<DailyProfitPoint[]>) {
   return computed(() => {
-    const h = isRef(history) ? history.value : (history as any).value
+    const h = isRef(history)
+      ? history.value
+      : (history as any).value
     return calcProfitMetrics(h || [])
   })
 }

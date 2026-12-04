@@ -1,6 +1,7 @@
+import { definePlugin } from 'nitro'
 import redisDriver from 'unstorage/drivers/redis'
 
-export default defineNitroPlugin(() => {
+export default definePlugin(() => {
   const storage = useStorage()
   const config = useRuntimeConfig()
 
@@ -13,6 +14,11 @@ export default defineNitroPlugin(() => {
     port: 6379,
     password: config.redis.password,
     db: 0,
+    // 显式传入 ioredis 导入：驱动内部用动态 import('ioredis') 解析客户端，
+    // 字面量在打包器看来不可静态分析，Nitro (nf3) 追踪不到依赖，
+    // 生产产物会缺失 ioredis 导致运行时 "Cannot import ioredis"。
+    // 传入 lib 后走我们自己的字面量导入，打包器可正常追踪并打进产物。
+    lib: () => import('ioredis'),
     // 其他 redis 连接器选项
   })
 

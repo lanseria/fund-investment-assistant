@@ -19,7 +19,7 @@ interface ProfitAnalysisData {
   calendar: Record<string, number>
 }
 
-export default defineEventHandler(async (event): Promise<ProfitAnalysisData> => {
+export default defineHandler(async (event): Promise<ProfitAnalysisData> => {
   const user = getUserFromEvent(event)
   const db = useDb()
 
@@ -29,20 +29,29 @@ export default defineEventHandler(async (event): Promise<ProfitAnalysisData> => 
       eq(fundTransactions.userId, user.id),
       eq(fundTransactions.status, 'confirmed'),
     ),
-    orderBy: [asc(fundTransactions.orderDate)],
+    orderBy: [
+      asc(fundTransactions.orderDate),
+    ],
   })
 
   // 如果没有交易，返回空数据
   if (allTxs.length === 0) {
     return {
-      summary: { yesterdayProfit: 0, yearProfit: 0, totalProfitRate: 0, totalAssets: 0 },
+      summary: {
+        yesterdayProfit: 0,
+        yearProfit: 0,
+        totalProfitRate: 0,
+        totalAssets: 0,
+      },
       history: [],
       calendar: {},
     }
   }
 
   // 2. 批量获取涉及基金的历史净值并逐日回测
-  const navMap = await buildNavMap([...new Set(allTxs.map(t => t.fundCode))], allTxs[0]!.orderDate)
+  const navMap = await buildNavMap([
+    ...new Set(allTxs.map(t => t.fundCode)),
+  ], allTxs[0]!.orderDate)
   const history = simulateProfitHistory(allTxs, navMap)
 
   const calendar: Record<string, number> = {}

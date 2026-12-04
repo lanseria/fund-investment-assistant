@@ -4,9 +4,9 @@ import { getMcpUser } from '~~/server/utils/apiToken'
 export default defineMcpHandler({
   middleware: async (event) => {
     // --- DEBUG START ---
-    const headers = getHeaders(event)
-    const authHeader = headers.authorization || headers.Authorization
-    console.log('[MCP Debug] Incoming Request to:', event.path)
+    // Headers 大小写不敏感,直接取 authorization 即可
+    const authHeader = event.req.headers.get('authorization')
+    console.log('[MCP Debug] Incoming Request to:', event.url.pathname)
     console.log('[MCP Debug] Auth Header present:', !!authHeader)
     if (authHeader) {
       console.log('[MCP Debug] Header preview:', `${authHeader.substring(0, 15)}...`)

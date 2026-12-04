@@ -1,19 +1,22 @@
 import BigNumber from 'bignumber.js'
 import { and, desc, eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { fundFees, funds, fundStockHoldings, holdings } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { fetchStocksRealtime } from '~~/server/utils/dataFetcher'
 import { useDb } from '~~/server/utils/db'
 import { enrichStocksWithQuotes } from '~~/server/utils/stockHoldingService'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
   const code = getRouterParam(event, 'code')
   if (!code)
-    throw createError({ status: 400, statusText: '基金代码不能为空' })
+    throw new HTTPError({ status: 400, statusText: '基金代码不能为空' })
 
   const query = getQuery(event)
-  const targetUserId = query.userId ? Number(query.userId) : user.id
+  const targetUserId = query.userId
+    ? Number(query.userId)
+    : user.id
 
   const db = useDb()
   const fundInfo = await db.query.funds.findFirst({
@@ -21,7 +24,7 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!fundInfo) {
-    throw createError({ status: 404, statusText: '未找到该基金' })
+    throw new HTTPError({ status: 404, statusText: '未找到该基金' })
   }
 
   const holdingInfo = await db.query.holdings.findFirst({
@@ -36,14 +39,18 @@ export default defineEventHandler(async (event) => {
   if (holdingInfo && holdingInfo.shares && holdingInfo.costPrice) {
     const shares = new BigNumber(holdingInfo.shares)
     const cost = new BigNumber(holdingInfo.costPrice)
-    const price = fundInfo.todayEstimateNav ? new BigNumber(fundInfo.todayEstimateNav) : new BigNumber(fundInfo.yesterdayNav)
+    const price = fundInfo.todayEstimateNav
+      ? new BigNumber(fundInfo.todayEstimateNav)
+      : new BigNumber(fundInfo.yesterdayNav)
 
     const totalCost = shares.times(cost)
     const currentAmount = shares.times(price)
 
     holdingAmount = currentAmount.toNumber()
     holdingProfitAmount = currentAmount.minus(totalCost).toNumber()
-    holdingProfitRate = totalCost.gt(0) ? currentAmount.minus(totalCost).div(totalCost).times(100).toNumber() : 0
+    holdingProfitRate = totalCost.gt(0)
+      ? currentAmount.minus(totalCost).div(totalCost).times(100).toNumber()
+      : 0
   }
 
   // 查询基金费率(仅前端展示用)
@@ -55,7 +62,9 @@ export default defineEventHandler(async (event) => {
   // 行情接口不可用时行情字段为 null,持仓列表仍正常返回(详情页高频接口,超时收紧到 5s)。
   const stockHoldingRows = await db.query.fundStockHoldings.findMany({
     where: eq(fundStockHoldings.fundCode, code),
-    orderBy: [desc(fundStockHoldings.pct)],
+    orderBy: [
+      desc(fundStockHoldings.pct),
+    ],
   })
   const stockQuotes = stockHoldingRows.length > 0
     ? await fetchStocksRealtime(stockHoldingRows.map(row => row.stockCode), { timeoutMs: 5000 })
@@ -76,12 +85,20 @@ export default defineEventHandler(async (event) => {
     sector: fundInfo.sector,
     fundType: fundInfo.fundType,
     yesterdayNav: Number(fundInfo.yesterdayNav),
-    todayEstimateNav: fundInfo.todayEstimateNav ? Number(fundInfo.todayEstimateNav) : null,
-    percentageChange: fundInfo.percentageChange ? Number(fundInfo.percentageChange) : null,
+    todayEstimateNav: fundInfo.todayEstimateNav
+      ? Number(fundInfo.todayEstimateNav)
+      : null,
+    percentageChange: fundInfo.percentageChange
+      ? Number(fundInfo.percentageChange)
+      : null,
     todayEstimateUpdateTime: fundInfo.todayEstimateUpdateTime,
     stockHoldings: stockHoldingsSummary,
-    shares: holdingInfo?.shares ? Number(holdingInfo.shares) : null,
-    costPrice: holdingInfo?.costPrice ? Number(holdingInfo.costPrice) : null,
+    shares: holdingInfo?.shares
+      ? Number(holdingInfo.shares)
+      : null,
+    costPrice: holdingInfo?.costPrice
+      ? Number(holdingInfo.costPrice)
+      : null,
     holdingAmount,
     holdingProfitAmount,
     holdingProfitRate,

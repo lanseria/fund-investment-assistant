@@ -44,7 +44,12 @@ interface FeeTierBreakdown {
  * 注意:recentTransactions 仅有最近 7 笔,此结果为「估算」,实际以确认时后端计算为准。
  */
 const feeAnalysis = computed(() => {
-  const empty = { tiers: [] as FeeTierBreakdown[], totalFee: 0, totalFeeedShares: 0, safeShares: 0 }
+  const empty = {
+    tiers: [] as FeeTierBreakdown[],
+    totalFee: 0,
+    totalFeeedShares: 0,
+    safeShares: 0,
+  }
   if (props.type !== 'sell' || !formData.date)
     return empty
 
@@ -59,7 +64,10 @@ const feeAnalysis = computed(() => {
   // 重建 FIFO 买入批次队列(仅基于可见的近期交易,按时间正序)
   const buyLots = (props.recentTransactions || [])
     .filter(t => (t.type === 'buy' || t.type === 'convert_in') && Number(t.shares) > 0)
-    .map(t => ({ date: t.date, shares: Number(t.shares) }))
+    .map(t => ({
+      date: t.date,
+      shares: Number(t.shares),
+    }))
     .sort((a, b) => parseISO(a.date).getTime() - parseISO(b.date).getTime())
 
   // 若无可见买入记录但有持仓,无法估算,直接返回空
@@ -80,9 +88,14 @@ const feeAnalysis = computed(() => {
     if (tiers && tiers.length > 0) {
       // 有阶梯:按持有天数匹配档位
       const matchedRate = matchRateForHoldingDays(tiers, diffDays)
-      const rate = matchedRate !== null ? matchedRate : 0 // 未命中视为免赎回费
+      const rate = matchedRate !== null
+        ? matchedRate
+        : 0 // 未命中视为免赎回费
       if (rate > 0) {
-        const item = tierMap.get(rate) || { shares: new BigNumber(0), fee: new BigNumber(0) }
+        const item = tierMap.get(rate) || {
+          shares: new BigNumber(0),
+          fee: new BigNumber(0),
+        }
         item.shares = item.shares.plus(take)
         item.fee = item.fee.plus(take.multipliedBy(estimatedNav).multipliedBy(rate / 100))
         tierMap.set(rate, item)
@@ -95,7 +108,10 @@ const feeAnalysis = computed(() => {
       // 无阶梯数据:回退硬编码(<7天 1.5%)
       if (diffDays < 7) {
         const rate = 1.5
-        const item = tierMap.get(rate) || { shares: new BigNumber(0), fee: new BigNumber(0) }
+        const item = tierMap.get(rate) || {
+          shares: new BigNumber(0),
+          fee: new BigNumber(0),
+        }
         item.shares = item.shares.plus(take)
         item.fee = item.fee.plus(take.multipliedBy(estimatedNav).multipliedBy(0.015))
         tierMap.set(rate, item)
@@ -109,8 +125,14 @@ const feeAnalysis = computed(() => {
   }
 
   // 聚合各档(按费率降序排列)
-  const tierBreakdown: FeeTierBreakdown[] = [...tierMap.entries()]
-    .map(([rate, v]) => ({ rate, shares: v.shares.toNumber(), fee: v.fee.toNumber() }))
+  const tierBreakdown: FeeTierBreakdown[] = [
+    ...tierMap.entries(),
+  ]
+    .map(([rate, v]) => ({
+      rate,
+      shares: v.shares.toNumber(),
+      fee: v.fee.toNumber(),
+    }))
     .sort((a, b) => b.rate - a.rate)
 
   const totalFee = tierBreakdown.reduce((sum, t) => sum + t.fee, 0)

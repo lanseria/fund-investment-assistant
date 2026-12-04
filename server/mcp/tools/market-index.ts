@@ -32,19 +32,28 @@ export default defineMcpTool({
 
 【典型误用警示】不要假设所有条目都是指数——HK/US 组含个股、ETF，JP/Futures 组是期货代理；不要把 GX恒生科技 ETF 当成恒生科技指数本身；Ｂ股指数(sh000003)与成份Ｂ指(sz399003)对情绪判断参考价值低；不要把 changeRate 当小数比率（0.58 表示 +0.58%）。`,
   inputSchema: {
-    group: z.enum(['A', 'B', 'HK', 'US', 'JP', 'Futures', 'all']).optional().default('all').describe('指数分组: A=A股指数, B=深市指数, HK=港股(含个股/ETF), US=美股(含个股), JP=日经期货代理, Futures=期货(含个股/ETF), all=全部'),
+    group: z.enum([
+      'A',
+      'B',
+      'HK',
+      'US',
+      'JP',
+      'Futures',
+      'all',
+    ]).optional().default('all').describe('指数分组: A=A股指数, B=深市指数, HK=港股(含个股/ETF), US=美股(含个股), JP=日经期货代理, Futures=期货(含个股/ETF), all=全部'),
   },
   handler: async ({ group }) => {
-    const event = useEvent()
-    const userId = event.context.userId
+    const userId = useMcpUserId()
 
     if (!userId) {
       return {
         isError: true,
-        content: [{
-          type: 'text',
-          text: 'Authentication required. Please provide a valid API key.',
-        }],
+        content: [
+          {
+            type: 'text',
+            text: 'Authentication required. Please provide a valid API key.',
+          },
+        ],
       }
     }
 
@@ -54,7 +63,9 @@ export default defineMcpTool({
       if (!data || Object.keys(data).length === 0) {
         return {
           isError: true,
-          content: [{ type: 'text', text: '暂无市场数据，请稍后重试。' }],
+          content: [
+            { type: 'text', text: '暂无市场数据，请稍后重试。' },
+          ],
         }
       }
 
@@ -126,31 +137,35 @@ export default defineMcpTool({
         : null
 
       return {
-        content: [{
-          type: 'text',
-          text: JSON.stringify({
-            meta: {
-              ...buildMcpMeta({
-                asOf: aShareAsOf,
-                asOfNote: 'meta.as_of 仅为 A 股(北京时间)最新报价日；美股/期货等条目可能是更早的日期，一律以各条目的 as_of 为准',
-                currency: null,
-                staleness: { index: 'realtime (行情源缓存约 60 秒)', hk_us: 'realtime / 当地市场时间', futures: 'delayed (延迟行情)' },
-              }),
-              // 每个分组报价时间的时区/延迟口径，键与 data 分组键一致
-              time_basis: timeBasis,
-            },
-            data: result,
-          }, null, 2),
-        }],
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              meta: {
+                ...buildMcpMeta({
+                  asOf: aShareAsOf,
+                  asOfNote: 'meta.as_of 仅为 A 股(北京时间)最新报价日；美股/期货等条目可能是更早的日期，一律以各条目的 as_of 为准',
+                  currency: null,
+                  staleness: { index: 'realtime (行情源缓存约 60 秒)', hk_us: 'realtime / 当地市场时间', futures: 'delayed (延迟行情)' },
+                }),
+                // 每个分组报价时间的时区/延迟口径，键与 data 分组键一致
+                time_basis: timeBasis,
+              },
+              data: result,
+            }, null, 2),
+          },
+        ],
       }
     }
     catch (error: any) {
       return {
         isError: true,
-        content: [{
-          type: 'text',
-          text: `获取市场数据失败: ${error.message}`,
-        }],
+        content: [
+          {
+            type: 'text',
+            text: `获取市场数据失败: ${error.message}`,
+          },
+        ],
       }
     }
   },

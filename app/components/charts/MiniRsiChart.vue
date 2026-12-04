@@ -13,20 +13,53 @@ const chartOption = computed<EChartsOption>(() => {
   const { dates, netValues, rsiValues, signals, config } = props.data
   const firstNav = netValues[0] ?? 0
   const lastNav = netValues.at(-1) ?? 0
-  const mainColor = lastNav >= firstNav ? '#ef4444' : '#22c55e'
+  const mainColor = lastNav >= firstNav
+    ? '#ef4444'
+    : '#22c55e'
 
   return {
     grid: [
-      { top: '5%', left: '2%', right: '2%', height: '60%' }, // 净值图
-      { top: '70%', left: '2%', right: '2%', height: '25%' }, // RSI图
+      {
+        top: '5%',
+        left: '2%',
+        right: '2%',
+        height: '60%',
+      }, // 净值图
+      {
+        top: '70%',
+        left: '2%',
+        right: '2%',
+        height: '25%',
+      }, // RSI图
     ],
     xAxis: [
-      { type: 'category', gridIndex: 0, show: false, data: dates },
-      { type: 'category', gridIndex: 1, show: false, data: dates },
+      {
+        type: 'category',
+        gridIndex: 0,
+        show: false,
+        data: dates,
+      },
+      {
+        type: 'category',
+        gridIndex: 1,
+        show: false,
+        data: dates,
+      },
     ],
     yAxis: [
-      { type: 'value', gridIndex: 0, show: false, scale: true },
-      { type: 'value', gridIndex: 1, show: false, min: 0, max: 100 },
+      {
+        type: 'value',
+        gridIndex: 0,
+        show: false,
+        scale: true,
+      },
+      {
+        type: 'value',
+        gridIndex: 1,
+        show: false,
+        min: 0,
+        max: 100,
+      },
     ],
     tooltip: { show: false },
     series: [
@@ -42,8 +75,18 @@ const chartOption = computed<EChartsOption>(() => {
         markPoint: {
           symbolSize: 8,
           data: [
-            ...signals.buy.map(p => ({ name: '买', coord: p.coord, itemStyle: { color: '#ef4444' } })),
-            ...signals.sell.map(p => ({ name: '卖', coord: p.coord, symbol: 'triangle', symbolRotate: 180, itemStyle: { color: '#22c55e' } })),
+            ...signals.buy.map(p => ({
+              name: '买',
+              coord: p.coord,
+              itemStyle: { color: '#ef4444' },
+            })),
+            ...signals.sell.map(p => ({
+              name: '卖',
+              coord: p.coord,
+              symbol: 'triangle',
+              symbolRotate: 180,
+              itemStyle: { color: '#22c55e' },
+            })),
           ],
         },
       },
@@ -59,8 +102,20 @@ const chartOption = computed<EChartsOption>(() => {
           silent: true,
           itemStyle: { opacity: 0.1 },
           data: [
-            [{ yAxis: config.rsiUpper, itemStyle: { color: '#ef4444' } }, { yAxis: 100 }],
-            [{ yAxis: config.rsiLower, itemStyle: { color: '#22c55e' } }, { yAxis: 0 }],
+            [
+              {
+                yAxis: config.rsiUpper,
+                itemStyle: { color: '#ef4444' },
+              },
+              { yAxis: 100 },
+            ],
+            [
+              {
+                yAxis: config.rsiLower,
+                itemStyle: { color: '#22c55e' },
+              },
+              { yAxis: 0 },
+            ],
           ],
         },
         // 添加超买超卖标记线
@@ -73,9 +128,15 @@ const chartOption = computed<EChartsOption>(() => {
           },
           data: [
             // 超买线 (Overbought)
-            { yAxis: config.rsiUpper, lineStyle: { color: '#f87171' } },
+            {
+              yAxis: config.rsiUpper,
+              lineStyle: { color: '#f87171' },
+            },
             // 超卖线 (Oversold)
-            { yAxis: config.rsiLower, lineStyle: { color: '#4ade80' } },
+            {
+              yAxis: config.rsiLower,
+              lineStyle: { color: '#4ade80' },
+            },
           ],
           label: { show: false }, // 在迷你图表中不显示标签，保持简洁
         },

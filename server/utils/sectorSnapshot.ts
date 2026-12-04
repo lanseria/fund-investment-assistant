@@ -45,7 +45,9 @@ export async function findSectorFromUpstream(
  * 数值转字符串（drizzle numeric 列要求 string 类型），null 保持不变。
  */
 function toNumericStr(val: number | null): string | null {
-  return val === null ? null : String(val)
+  return val === null
+    ? null
+    : String(val)
 }
 
 /**

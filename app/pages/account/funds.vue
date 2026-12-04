@@ -176,14 +176,18 @@ async function handleDeleteFund() {
 function changeColor(change: number | null): string {
   if (change === null || change === 0)
     return 'text-gray-500 dark:text-gray-400'
-  return change > 0 ? 'text-red-500' : 'text-green-500'
+  return change > 0
+    ? 'text-red-500'
+    : 'text-green-500'
 }
 
 // 涨跌幅文本 (带正负号与%)
 function changeText(change: number | null): string {
   if (change === null)
     return '-'
-  const sign = change > 0 ? '+' : ''
+  const sign = change > 0
+    ? '+'
+    : ''
   return `${sign}${change.toFixed(2)}%`
 }
 
@@ -206,11 +210,26 @@ function exportFundsToCsv() {
     return
   }
 
-  const headers = ['代码', '名称', '板块', '类型', '昨日净值', '估算涨跌(%)', '持仓人数', '关注人数']
+  const headers = [
+    '代码',
+    '名称',
+    '板块',
+    '类型',
+    '昨日净值',
+    '估算涨跌(%)',
+    '持仓人数',
+    '关注人数',
+  ]
   const lines = rows.map((f) => {
-    const sectorLabel = f.sector ? (dictStore.getLabel(SECTOR_DICT_TYPE, f.sector) || f.sector) : ''
-    const fundTypeLabel = f.fundType === 'qdii_lof' ? 'QDII/LOF' : '开放式'
-    const change = f.percentageChange === null ? '' : f.percentageChange.toFixed(2)
+    const sectorLabel = f.sector
+      ? (dictStore.getLabel(SECTOR_DICT_TYPE, f.sector) || f.sector)
+      : ''
+    const fundTypeLabel = f.fundType === 'qdii_lof'
+      ? 'QDII/LOF'
+      : '开放式'
+    const change = f.percentageChange === null
+      ? ''
+      : f.percentageChange.toFixed(2)
     return [
       escapeCsvField(f.code),
       escapeCsvField(f.name),

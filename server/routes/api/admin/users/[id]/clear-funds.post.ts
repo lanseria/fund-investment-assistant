@@ -1,23 +1,24 @@
 import { eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { aiExecutionLogs, fundTransactions, holdings, users } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin') {
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
   }
 
   const id = getRouterParam(event, 'id')
   if (!id)
-    throw createError({ status: 400, statusText: 'User ID required' })
+    throw new HTTPError({ status: 400, statusText: 'User ID required' })
 
   const userId = Number(id)
 
   // 防止清空自己的基金信息
   if (userId === admin.id) {
-    throw createError({ status: 400, statusText: '无法清空当前登录管理员的基金信息' })
+    throw new HTTPError({ status: 400, statusText: '无法清空当前登录管理员的基金信息' })
   }
 
   const db = useDb()
@@ -28,7 +29,7 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!targetUser) {
-    throw createError({ status: 404, statusText: '用户不存在' })
+    throw new HTTPError({ status: 404, statusText: '用户不存在' })
   }
 
   // 在事务中执行删除操作

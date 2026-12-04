@@ -1,9 +1,10 @@
+import { HTTPError } from 'nitro/h3'
 // File: server/routes/api/fund/holdings/[code]/sync-history.post.ts
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const code = getRouterParam(event, 'code')
   if (!code)
-    throw createError({ status: 400, statusText: 'Fund code is required.' })
+    throw new HTTPError({ status: 400, statusText: 'Fund code is required.' })
 
   try {
     const count = await syncSingleFundHistory(code)
@@ -14,9 +15,9 @@ export default defineEventHandler(async (event) => {
   }
   catch (error) {
     if (error instanceof HoldingNotFoundError)
-      throw createError({ status: 404, statusText: error.message })
+      throw new HTTPError({ status: 404, statusText: error.message })
 
     console.error(`手动同步基金 ${code} 历史数据时出错:`, error)
-    throw createError({ status: 500, statusText: '同步失败，请查看服务器日志。' })
+    throw new HTTPError({ status: 500, statusText: '同步失败，请查看服务器日志。' })
   }
 })

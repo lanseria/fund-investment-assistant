@@ -1,10 +1,13 @@
 import { useDb } from '~~/server/utils/db'
 
-export default defineEventHandler(async () => {
+export default defineHandler(async () => {
   const db = useDb()
   // 一次性查询所有字典数据
   const allData = await db.query.dictionaryData.findMany({
-    orderBy: (data, { asc }) => [asc(data.dictType), asc(data.sortOrder)],
+    orderBy: (data, { asc }) => [
+      asc(data.dictType),
+      asc(data.sortOrder),
+    ],
   })
 
   // 将扁平的数据列表按 'dictType' 字段进行分组

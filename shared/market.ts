@@ -3,11 +3,22 @@ import { format, getDay, isAfter, isBefore, isEqual, parseISO, setHours, setMinu
 export const marketGroups = {
   A: {
     label: 'A 股',
-    codes: ['sh000001', 'sh000300', 'sh000016', 'sh000003', 'sh000688'],
+    codes: [
+      'sh000001',
+      'sh000300',
+      'sh000016',
+      'sh000003',
+      'sh000688',
+    ],
   },
   B: {
     label: '深市',
-    codes: ['sz399001', 'sz399006', 'sz399106', 'sz399003'],
+    codes: [
+      'sz399001',
+      'sz399006',
+      'sz399106',
+      'sz399003',
+    ],
   },
   HK: {
     label: '港股',
@@ -106,7 +117,9 @@ export type HolidayRanges = [string, string][]
 function toDate(date?: Date | string): Date {
   if (!date)
     return new Date()
-  return typeof date === 'string' ? parseISO(date) : date
+  return typeof date === 'string'
+    ? parseISO(date)
+    : date
 }
 
 /**

@@ -2,6 +2,8 @@
 import { format } from 'date-fns'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { aiExecutionLogs, fundTransactions, users } from '~~/server/database/schemas'
+import { getAiTradeDecisions } from '~~/server/utils/aiTrader'
+import { buildTransactionRows } from '~~/server/utils/aiTrader/transactions'
 import { useDb } from '~~/server/utils/db'
 import { getHolidayRanges } from '~~/server/utils/holidayService'
 import { isTradingDay } from '~~/shared/market'
@@ -83,7 +85,9 @@ export default defineTask({
         // 等待转出确认后回填——否则确认时会以 0 金额成交,转出资金凭空消失(资金黑洞)。
         const rows = buildTransactionRows(decisions, {
           userId: user.id,
-          status: user.aiMode === 'auto' ? 'pending' : 'draft',
+          status: user.aiMode === 'auto'
+            ? 'pending'
+            : 'draft',
           orderDate: todayStr,
         })
 
@@ -102,14 +106,19 @@ export default defineTask({
             const { pairIndex, ...values } = row
             const [record] = await tx.insert(fundTransactions).values(
               pairIndex !== null
-                ? { ...values, relatedId: insertedOutIds.get(pairIndex) }
+                ? {
+                    ...values,
+                    relatedId: insertedOutIds.get(pairIndex),
+                  }
                 : values,
             ).returning({ id: fundTransactions.id })
 
             if (row.type === 'convert_out')
               insertedOutIds.set(i, record!.id)
 
-            console.log(`  -> 生成交易: ${row.type} ${row.fundCode}${row.type === 'convert_in' ? ' (转入,已关联转出记录)' : ''}, 原因: ${row.note.replace('[AI操作] ', '')}`)
+            console.log(`  -> 生成交易: ${row.type} ${row.fundCode}${row.type === 'convert_in'
+              ? ' (转入,已关联转出记录)'
+              : ''}, 原因: ${row.note.replace('[AI操作] ', '')}`)
           }
         })
 

@@ -52,7 +52,9 @@ export async function getLeaderboardData(period: LeaderboardPeriod = '1d', optio
       startDate = startOfYear(startDate)
 
     const targetDateStr = format(startDate, 'yyyy-MM-dd')
-    const fundCodes = [...new Set(allHoldings.map(h => h.fundCode))]
+    const fundCodes = [
+      ...new Set(allHoldings.map(h => h.fundCode)),
+    ]
 
     if (fundCodes.length > 0) {
       // 使用 Postgres 的 DISTINCT ON 获取每个基金在 targetDate 之前(或当天) 的最近一条净值
@@ -81,7 +83,15 @@ export async function getLeaderboardData(period: LeaderboardPeriod = '1d', optio
   const userCountsMap = new Map<number, NonNullable<LeaderboardUser['todayCounts']>>()
   for (const tx of todayTxs) {
     if (!userCountsMap.has(tx.userId)) {
-      userCountsMap.set(tx.userId, { total: 0, buy: 0, sell: 0, convert_in: 0, convert_out: 0, pending: 0, draft: 0 })
+      userCountsMap.set(tx.userId, {
+        total: 0,
+        buy: 0,
+        sell: 0,
+        convert_in: 0,
+        convert_out: 0,
+        pending: 0,
+        draft: 0,
+      })
     }
     const counts = userCountsMap.get(tx.userId)!
     counts.total++
@@ -137,7 +147,9 @@ export async function getLeaderboardData(period: LeaderboardPeriod = '1d', optio
       ? isSameDay(h.todayEstimateUpdateTime, new Date())
       : false
     // 仅在估值新鲜时使用今日估值，否则回退到昨日净值
-    const currentPrice = h.todayEstimateNav && estimateIsFresh ? Number(h.todayEstimateNav) : yesterdayNav
+    const currentPrice = h.todayEstimateNav && estimateIsFresh
+      ? Number(h.todayEstimateNav)
+      : yesterdayNav
     const holdingValue = shares.multipliedBy(currentPrice).toNumber()
 
     user.fundValue += holdingValue
@@ -196,7 +208,15 @@ export async function getLeaderboardData(period: LeaderboardPeriod = '1d', optio
   // 5. 最终结算与排序
   const usersList = Array.from(userMap.values(), (u) => {
     // 挂载今日操作统计
-    u.todayCounts = userCountsMap.get(u.id) || { total: 0, buy: 0, sell: 0, convert_in: 0, convert_out: 0, pending: 0, draft: 0 }
+    u.todayCounts = userCountsMap.get(u.id) || {
+      total: 0,
+      buy: 0,
+      sell: 0,
+      convert_in: 0,
+      convert_out: 0,
+      pending: 0,
+      draft: 0,
+    }
 
     // 实时总权益 = 数据库记录的现金 + 实时持仓市值
     const realTimeTotalAssets = u.cash + u.fundValue
@@ -235,7 +255,9 @@ export async function getLeaderboardData(period: LeaderboardPeriod = '1d', optio
   })
 
   // AI 榜仅保留 AI 账号
-  const resultList = options.aiOnly ? usersList.filter(u => u.aiMode !== 'off') : usersList
+  const resultList = options.aiOnly
+    ? usersList.filter(u => u.aiMode !== 'off')
+    : usersList
 
   // 默认按收益额降序排序
   resultList.sort((a, b) => b.periodProfit - a.periodProfit)

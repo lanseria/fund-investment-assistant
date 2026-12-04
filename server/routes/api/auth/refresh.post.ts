@@ -1,15 +1,16 @@
 // server/routes/api/auth/refresh.post.ts
 import type { RefreshTokenPayload } from '~~/server/utils/auth'
 import { eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { verify } from 'paseto-ts/v4'
 import { users } from '~~/server/database/schemas'
 import { clearAuthCookies, issueSession, REFRESH_COOKIE_NAME, toFullUserPayload } from '~~/server/utils/session'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const refreshToken = getCookie(event, REFRESH_COOKIE_NAME)
 
   if (!refreshToken) {
-    throw createError({ status: 401, statusText: 'Refresh token is missing.' })
+    throw new HTTPError({ status: 401, statusText: 'Refresh token is missing.' })
   }
 
   const refreshPublicKey = await useStorage('redis').getItem<string>('refreshPublicKey')
@@ -24,7 +25,7 @@ export default defineEventHandler(async (event) => {
   catch (error) {
     console.error(error)
     clearAuthCookies(event)
-    throw createError({ status: 401, statusText: 'Invalid or expired refresh token.' })
+    throw new HTTPError({ status: 401, statusText: 'Invalid or expired refresh token.' })
   }
 
   const userId = payload.sub
@@ -34,14 +35,14 @@ export default defineEventHandler(async (event) => {
     where: eq(users.id, Number(userId)),
   })
   if (!user)
-    throw createError({ status: 401, statusText: 'Invalid refresh token: user not found.' })
+    throw new HTTPError({ status: 401, statusText: 'Invalid refresh token: user not found.' })
 
   // 核对 token 内的 username 与数据库中该 ID 当前对应的用户名：
   // 仅凭数字 ID 定位身份时，一旦 ID 被其他用户占用 (数据库恢复/多实例串号)，
   // 会静默登录成别人；用户名对不上说明会话不属于当前账号，直接清除
   if (payload.username !== user.username) {
     clearAuthCookies(event)
-    throw createError({ status: 401, statusText: 'Session does not match this account. Please log in again.' })
+    throw new HTTPError({ status: 401, statusText: 'Session does not match this account. Please log in again.' })
   }
 
   // 轮换会话:重新签发与登录时完全一致的令牌对 (15 天 access + 1 个月 refresh)。

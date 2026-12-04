@@ -94,8 +94,12 @@ export async function getHistoryWithMA(code: string, startDate?: string, endDate
   const query = db.select().from(navHistory).where(
     and(
       eq(navHistory.code, code),
-      startDate ? gte(navHistory.navDate, startDate) : undefined,
-      endDate ? lte(navHistory.navDate, endDate) : undefined,
+      startDate
+        ? gte(navHistory.navDate, startDate)
+        : undefined,
+      endDate
+        ? lte(navHistory.navDate, endDate)
+        : undefined,
     ),
   ).orderBy(desc(navHistory.navDate))
 
@@ -163,7 +167,9 @@ export async function getUserHoldingsAndSummary(userId: number) {
       eq(fundTransactions.userId, userId),
       inArray(fundTransactions.status, ['pending', 'draft']),
     ),
-    orderBy: [desc(fundTransactions.createdAt)],
+    orderBy: [
+      desc(fundTransactions.createdAt),
+    ],
   })
 
   // 获取用户所有状态为 'confirmed' 的历史交易记录
@@ -172,7 +178,10 @@ export async function getUserHoldingsAndSummary(userId: number) {
       eq(fundTransactions.userId, userId),
       eq(fundTransactions.status, 'confirmed'),
     ),
-    orderBy: [desc(fundTransactions.orderDate), desc(fundTransactions.createdAt)],
+    orderBy: [
+      desc(fundTransactions.orderDate),
+      desc(fundTransactions.createdAt),
+    ],
   })
 
   // 将待处理交易记录按 fundCode 分组
@@ -185,8 +194,12 @@ export async function getUserHoldingsAndSummary(userId: number) {
       id: tx.id,
       type: tx.type,
       status: tx.status,
-      orderAmount: tx.orderAmount ? Number(tx.orderAmount) : null,
-      orderShares: tx.orderShares ? Number(tx.orderShares) : null,
+      orderAmount: tx.orderAmount
+        ? Number(tx.orderAmount)
+        : null,
+      orderShares: tx.orderShares
+        ? Number(tx.orderShares)
+        : null,
       orderDate: tx.orderDate,
       createdAt: tx.createdAt,
     })
@@ -204,9 +217,15 @@ export async function getUserHoldingsAndSummary(userId: number) {
         id: tx.id,
         type: tx.type,
         date: tx.orderDate,
-        amount: tx.confirmedAmount ? Number(tx.confirmedAmount) : null,
-        shares: tx.confirmedShares ? Number(tx.confirmedShares) : null,
-        nav: tx.confirmedNav ? Number(tx.confirmedNav) : null,
+        amount: tx.confirmedAmount
+          ? Number(tx.confirmedAmount)
+          : null,
+        shares: tx.confirmedShares
+          ? Number(tx.confirmedShares)
+          : null,
+        nav: tx.confirmedNav
+          ? Number(tx.confirmedNav)
+          : null,
       })
     }
   }
@@ -214,7 +233,18 @@ export async function getUserHoldingsAndSummary(userId: number) {
   if (userHoldings.length === 0) {
     return {
       holdings: [],
-      summary: { totalHoldingAmount: 0, totalEstimateAmount: 0, totalProfitLoss: 0, totalPercentageChange: 0, count: 0, cash: userCash.toNumber(), totalAssets: userCash.toNumber(), staleCount: 0, yesterdayProfit: 0, yesterdayProfitRate: 0 },
+      summary: {
+        totalHoldingAmount: 0,
+        totalEstimateAmount: 0,
+        totalProfitLoss: 0,
+        totalPercentageChange: 0,
+        count: 0,
+        cash: userCash.toNumber(),
+        totalAssets: userCash.toNumber(),
+        staleCount: 0,
+        yesterdayProfit: 0,
+        yesterdayProfitRate: 0,
+      },
     }
   }
 
@@ -339,7 +369,10 @@ export async function getUserHoldingsAndSummary(userId: number) {
       prevNav: null as number | null,
       // base 标签位优先展示板块主力行为；未绑定/无数据时回退到基础走势信号
       signals: sectorActionMap.has(fundInfo.code)
-        ? { ...(signalsMap.get(fundInfo.code) || {}), base: sectorActionMap.get(fundInfo.code)! }
+        ? {
+            ...(signalsMap.get(fundInfo.code) || {}),
+            base: sectorActionMap.get(fundInfo.code)!,
+          }
         : (signalsMap.get(fundInfo.code) || {}),
       bias20,
       pendingTransactions: pendingTxMap.get(fundInfo.code) || [],

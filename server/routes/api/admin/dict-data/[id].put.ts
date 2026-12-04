@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { dictionaryData } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
@@ -12,19 +13,19 @@ const updateDataSchema = z.object({
   // dictType 在更新时不允许修改，因此不包含在此 schema 中
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // 权限校验
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin')
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
 
   // 从 URL 路径中获取要更新的数据项 ID
   const id = getRouterParam(event, 'id')
   if (!id)
-    throw createError({ status: 400, statusText: 'ID 是必需的' })
+    throw new HTTPError({ status: 400, statusText: 'ID 是必需的' })
 
   // 读取并验证请求体
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   const data = await updateDataSchema.parseAsync(body)
 
   const db = useDb()
@@ -40,7 +41,7 @@ export default defineEventHandler(async (event) => {
 
   // 如果没有找到记录，Drizzle 不会报错，但 updatedItem 会是 undefined
   if (!updatedItem)
-    throw createError({ status: 404, statusText: '未找到指定的字典数据项' })
+    throw new HTTPError({ status: 404, statusText: '未找到指定的字典数据项' })
 
   return updatedItem
 })

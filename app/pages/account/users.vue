@@ -99,7 +99,9 @@ const newPassword = ref('')
 function openEditModal(user: any) {
   editingUserId.value = user.id
   editForm.username = user.username
-  editForm.availableCash = user.availableCash ? Number(user.availableCash) : 0
+  editForm.availableCash = user.availableCash
+    ? Number(user.availableCash)
+    : 0
   editForm.aiMode = user.aiMode || 'off'
   editForm.aiSystemPrompt = user.aiSystemPrompt || ''
   isEditModalOpen.value = true

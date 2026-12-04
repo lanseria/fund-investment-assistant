@@ -15,17 +15,18 @@ export default defineMcpTool({
   // 不需要任何参数，直接从 Context 获取用户
   inputSchema: {},
   handler: async () => {
-    const event = useEvent()
-    const userId = event.context.userId
+    const userId = useMcpUserId()
 
     // 工具层面的硬性拦截
     if (!userId) {
       return {
         isError: true,
-        content: [{
-          type: 'text',
-          text: 'Authentication required. Please provide a valid API key in the Authorization header (Bearer token).',
-        }],
+        content: [
+          {
+            type: 'text',
+            text: 'Authentication required. Please provide a valid API key in the Authorization header (Bearer token).',
+          },
+        ],
       }
     }
 
@@ -48,50 +49,58 @@ export default defineMcpTool({
         estimate_updated_at: h.todayEstimateUpdateTime, // 盘中估值更新时间, null=今日无有效估值
         shares: h.shares, // 单位: 份; null=未持仓
         costPrice: h.costPrice, // 单位: 元/份; null=未持仓
-        recommendation: h.signals?.rsi === '买入' ? 'RSI买入信号' : (h.signals?.rsi === '卖出' ? 'RSI卖出信号' : '持有'),
+        recommendation: h.signals?.rsi === '买入'
+          ? 'RSI买入信号'
+          : (h.signals?.rsi === '卖出'
+              ? 'RSI卖出信号'
+              : '持有'),
         // 全局操作策略 (可能为 null),作为分析该基金时的重要参考;可通过 manage_fund_strategy 修改
         operationStrategy: h.operationStrategy || null,
         recentTransactions: h.recentTransactions,
       }))
 
       return {
-        content: [{
-          type: 'text',
-          text: JSON.stringify({
-            meta: buildMcpMeta({
-              asOf: localDateStr(),
-              asOfNote: 'meta.as_of 为数据生成日；持仓市值基于 T-1 已确认净值，当日涨跌基于盘中自算估值（新鲜度见 estimate_stale_count 与各持仓 estimate_updated_at）',
-              staleness: {
-                holdings_amount: 'T-1 (按上一交易日确认净值计算)',
-                today_change: '盘中自算估值 (部分基金可能过期)',
-                yesterday_profit: '已确认净值 (最新两条 navHistory,按当前份额回看)',
-                cash: 'realtime',
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              meta: buildMcpMeta({
+                asOf: localDateStr(),
+                asOfNote: 'meta.as_of 为数据生成日；持仓市值基于 T-1 已确认净值，当日涨跌基于盘中自算估值（新鲜度见 estimate_stale_count 与各持仓 estimate_updated_at）',
+                staleness: {
+                  holdings_amount: 'T-1 (按上一交易日确认净值计算)',
+                  today_change: '盘中自算估值 (部分基金可能过期)',
+                  yesterday_profit: '已确认净值 (最新两条 navHistory,按当前份额回看)',
+                  cash: 'realtime',
+                },
+              }),
+              data: {
+                summary: {
+                  totalAssets: summary.totalAssets, // 单位: 元
+                  availableCash: summary.cash, // 单位: 元
+                  totalProfit: summary.totalProfitLoss, // 单位: 元, 今日有效收益额
+                  dayChangeRate: summary.totalPercentageChange, // 单位: %, 今日收益率
+                  yesterdayProfit: summary.yesterdayProfit, // 单位: 元, 昨日收益合计(已确认净值口径)
+                  yesterdayProfitRate: summary.yesterdayProfitRate, // 单位: %, 昨日收益率
+                  holding_count: summary.count, // 已持仓基金数
+                  estimate_stale_count: summary.staleCount, // 估值过期未计入今日收益的持仓数
+                },
+                holdings: simplifiedHoldings,
               },
-            }),
-            data: {
-              summary: {
-                totalAssets: summary.totalAssets, // 单位: 元
-                availableCash: summary.cash, // 单位: 元
-                totalProfit: summary.totalProfitLoss, // 单位: 元, 今日有效收益额
-                dayChangeRate: summary.totalPercentageChange, // 单位: %, 今日收益率
-                yesterdayProfit: summary.yesterdayProfit, // 单位: 元, 昨日收益合计(已确认净值口径)
-                yesterdayProfitRate: summary.yesterdayProfitRate, // 单位: %, 昨日收益率
-                holding_count: summary.count, // 已持仓基金数
-                estimate_stale_count: summary.staleCount, // 估值过期未计入今日收益的持仓数
-              },
-              holdings: simplifiedHoldings,
-            },
-          }, null, 2),
-        }],
+            }, null, 2),
+          },
+        ],
       }
     }
     catch (error: any) {
       return {
         isError: true,
-        content: [{
-          type: 'text',
-          text: `查询错误: ${error.message}`,
-        }],
+        content: [
+          {
+            type: 'text',
+            text: `查询错误: ${error.message}`,
+          },
+        ],
       }
     }
   },

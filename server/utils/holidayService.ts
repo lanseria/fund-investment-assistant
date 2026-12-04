@@ -34,7 +34,12 @@ async function loadCache(): Promise<HolidayCache> {
   const ranges: HolidayRanges = []
   for (const row of rows) {
     const list = byYear.get(row.year) ?? []
-    list.push({ id: row.id, name: row.name, startDate: row.startDate, endDate: row.endDate })
+    list.push({
+      id: row.id,
+      name: row.name,
+      startDate: row.startDate,
+      endDate: row.endDate,
+    })
     byYear.set(row.year, list)
     ranges.push([row.startDate, row.endDate])
   }
@@ -66,7 +71,9 @@ export async function getHolidayRanges(): Promise<HolidayRanges> {
 /** 全部节假日明细 (按年分组,含 id),供管理页展示 */
 export async function getAllHolidays() {
   const c = await getCache()
-  return [...c.byYear.entries()]
+  return [
+    ...c.byYear.entries(),
+  ]
     .sort((a, b) => b[0] - a[0])
     .map(([year, holidays]) => ({ year, holidays }))
 }

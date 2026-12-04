@@ -1,4 +1,5 @@
 import { and, eq, ne } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { users } from '~~/server/database/schemas'
 import { getUserFromEvent, hashPassword } from '~~/server/utils/auth'
@@ -12,18 +13,18 @@ const updateUserSchema = z.object({
   availableCash: z.number().optional(),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin') {
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
   }
 
   const idParam = getRouterParam(event, 'id')
   if (!idParam)
-    throw createError({ status: 400, statusText: 'User ID required' })
+    throw new HTTPError({ status: 400, statusText: 'User ID required' })
   const userId = Number(idParam)
 
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   const data = await updateUserSchema.parseAsync(body)
   const db = useDb()
 
@@ -38,7 +39,7 @@ export default defineEventHandler(async (event) => {
       ),
     })
     if (existingUser) {
-      throw createError({ status: 409, statusText: `用户名 "${data.username}" 已被占用` })
+      throw new HTTPError({ status: 409, statusText: `用户名 "${data.username}" 已被占用` })
     }
     updateData.username = data.username
   }

@@ -35,7 +35,9 @@ const colorClass = computed(() => {
   const num = Number(props.value)
   if (Number.isNaN(num) || num === 0)
     return 'text-gray-500 dark:text-gray-400'
-  return num > 0 ? 'text-red-500 dark:text-red-400' : 'text-green-500 dark:text-green-400'
+  return num > 0
+    ? 'text-red-500 dark:text-red-400'
+    : 'text-green-500 dark:text-green-400'
 })
 
 // 正数补加号（仅 colored 模式）

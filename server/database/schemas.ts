@@ -11,11 +11,26 @@ export const aiModeEnum = fundSchema.enum('ai_mode', ['auto', 'draft', 'off'])
 // 定义基金类型的枚举
 export const fundTypeEnum = fundSchema.enum('fund_type', ['open', 'qdii_lof'])
 // 扩展交易类型，增加 convert_out 和 convert_in
-export const transactionTypeEnum = fundSchema.enum('transaction_type', ['buy', 'sell', 'convert_out', 'convert_in'])
+export const transactionTypeEnum = fundSchema.enum('transaction_type', [
+  'buy',
+  'sell',
+  'convert_out',
+  'convert_in',
+])
 // 定义交易状态枚举，新增 draft 状态
-export const transactionStatusEnum = fundSchema.enum('transaction_status', ['draft', 'pending', 'confirmed', 'failed'])
+export const transactionStatusEnum = fundSchema.enum('transaction_status', [
+  'draft',
+  'pending',
+  'confirmed',
+  'failed',
+])
 // 定义定投频率枚举: 每天 / 每周 / 每两周 / 每月
-export const dcaFrequencyEnum = fundSchema.enum('dca_frequency', ['daily', 'weekly', 'biweekly', 'monthly'])
+export const dcaFrequencyEnum = fundSchema.enum('dca_frequency', [
+  'daily',
+  'weekly',
+  'biweekly',
+  'monthly',
+])
 /**
  * 用户表 (users)
  * 存储应用的用户信息
@@ -90,7 +105,9 @@ export const fundStockHoldings = fundSchema.table('fund_stock_holdings', {
 }, (table) => {
   return {
     /** 基金代码 + 股票代码 复合主键，新报告期数据通过 upsert 覆盖 */
-    pk: primaryKey({ columns: [table.fundCode, table.stockCode] }),
+    pk: primaryKey({
+      columns: [table.fundCode, table.stockCode],
+    }),
   }
 })
 
@@ -112,7 +129,9 @@ export const holdings = fundSchema.table('holdings', {
 }, (table) => {
   return {
     /** 使用 用户ID 和 基金代码 创建复合主键，确保一个用户对一个基金只能有一条持仓记录 */
-    pk: primaryKey({ columns: [table.userId, table.fundCode] }),
+    pk: primaryKey({
+      columns: [table.userId, table.fundCode],
+    }),
   }
 })
 
@@ -130,7 +149,9 @@ export const navHistory = fundSchema.table('fund_nav_history', {
 }, (table) => {
   return {
     /** 使用基金代码和净值日期创建复合主键，确保唯一性 */
-    pk: primaryKey({ columns: [table.code, table.navDate] }),
+    pk: primaryKey({
+      columns: [table.code, table.navDate],
+    }),
   }
 })
 

@@ -19,13 +19,14 @@ export default defineMcpTool({
   },
   handler: async (args) => {
     // 1. 基础认证与 Admin 权限检查
-    const event = useEvent()
-    const requestUserId = event.context.userId
+    const requestUserId = useMcpUserId()
 
     if (!requestUserId) {
       return {
         isError: true,
-        content: [{ type: 'text', text: 'Authentication required. Missing API Token.' }],
+        content: [
+          { type: 'text', text: 'Authentication required. Missing API Token.' },
+        ],
       }
     }
 
@@ -40,7 +41,9 @@ export default defineMcpTool({
     if (!operator || operator.role !== 'admin') {
       return {
         isError: true,
-        content: [{ type: 'text', text: `Permission Denied: 此工具仅限管理员使用。当前用户: ${operator?.username || 'Unknown'} (Role: ${operator?.role || 'None'})` }],
+        content: [
+          { type: 'text', text: `Permission Denied: 此工具仅限管理员使用。当前用户: ${operator?.username || 'Unknown'} (Role: ${operator?.role || 'None'})` },
+        ],
       }
     }
 
@@ -49,7 +52,9 @@ export default defineMcpTool({
     // 2. 列出用户 (List)
     if (args.action === 'list') {
       const allUsers = await db.query.users.findMany({
-        orderBy: (u, { asc }) => [asc(u.id)],
+        orderBy: (u, { asc }) => [
+          asc(u.id),
+        ],
         columns: {
           id: true,
           username: true,
@@ -66,14 +71,21 @@ export default defineMcpTool({
       ).join('\n')
 
       return {
-        content: [{ type: 'text', text: `当前系统用户列表:\n${table}` }],
+        content: [
+          { type: 'text', text: `当前系统用户列表:\n${table}` },
+        ],
       }
     }
 
     // 3. 创建用户 (Create)
     if (args.action === 'create') {
       if (!args.username || !args.password) {
-        return { isError: true, content: [{ type: 'text', text: '创建用户必须提供 username 和 password。' }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: '创建用户必须提供 username 和 password。' },
+          ],
+        }
       }
 
       // 查重
@@ -81,7 +93,12 @@ export default defineMcpTool({
         where: eq(users.username, args.username),
       })
       if (existing) {
-        return { isError: true, content: [{ type: 'text', text: `创建失败: 用户名 "${args.username}" 已存在。` }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: `创建失败: 用户名 "${args.username}" 已存在。` },
+          ],
+        }
       }
 
       const hashedPassword = await hashPassword(args.password)
@@ -91,26 +108,40 @@ export default defineMcpTool({
         password: hashedPassword,
         role: args.role || 'user',
         aiMode: args.aiMode || 'off',
-        availableCash: args.availableCash ? String(args.availableCash) : '0',
+        availableCash: args.availableCash
+          ? String(args.availableCash)
+          : '0',
         aiSystemPrompt: args.aiSystemPrompt || null,
       }).returning()
 
       return {
-        content: [{ type: 'text', text: `✅ 用户创建成功!\nID: ${newUser!.id}\nUsername: ${newUser!.username}\nRole: ${newUser!.role}` }],
+        content: [
+          { type: 'text', text: `✅ 用户创建成功!\nID: ${newUser!.id}\nUsername: ${newUser!.username}\nRole: ${newUser!.role}` },
+        ],
       }
     }
 
     // 4. 更新用户 (Update)
     if (args.action === 'update') {
       if (!args.targetUserId) {
-        return { isError: true, content: [{ type: 'text', text: '更新操作必须提供 targetUserId。' }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: '更新操作必须提供 targetUserId。' },
+          ],
+        }
       }
 
       const targetUser = await db.query.users.findFirst({
         where: eq(users.id, args.targetUserId),
       })
       if (!targetUser) {
-        return { isError: true, content: [{ type: 'text', text: `未找到 ID 为 ${args.targetUserId} 的用户。` }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: `未找到 ID 为 ${args.targetUserId} 的用户。` },
+          ],
+        }
       }
 
       const updateData: Record<string, any> = {}
@@ -123,7 +154,12 @@ export default defineMcpTool({
           where: and(eq(users.username, args.username), ne(users.id, args.targetUserId)),
         })
         if (checkName) {
-          return { isError: true, content: [{ type: 'text', text: `修改失败: 用户名 "${args.username}" 已被占用。` }] }
+          return {
+            isError: true,
+            content: [
+              { type: 'text', text: `修改失败: 用户名 "${args.username}" 已被占用。` },
+            ],
+          }
         }
         updateData.username = args.username
         logs.push(`用户名 -> ${args.username}`)
@@ -155,7 +191,11 @@ export default defineMcpTool({
       }
 
       if (Object.keys(updateData).length === 0) {
-        return { content: [{ type: 'text', text: '没有检测到需要变更的数据。' }] }
+        return {
+          content: [
+            { type: 'text', text: '没有检测到需要变更的数据。' },
+          ],
+        }
       }
 
       await db.update(users)
@@ -163,32 +203,56 @@ export default defineMcpTool({
         .where(eq(users.id, args.targetUserId))
 
       return {
-        content: [{ type: 'text', text: `✅ 用户 (ID: ${args.targetUserId}) 更新成功:\n${logs.join('\n')}` }],
+        content: [
+          { type: 'text', text: `✅ 用户 (ID: ${args.targetUserId}) 更新成功:\n${logs.join('\n')}` },
+        ],
       }
     }
 
     // 5. 删除用户 (Delete)
     if (args.action === 'delete') {
       if (!args.targetUserId) {
-        return { isError: true, content: [{ type: 'text', text: '删除操作必须提供 targetUserId。' }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: '删除操作必须提供 targetUserId。' },
+          ],
+        }
       }
 
       // 防止自杀
       if (args.targetUserId === requestUserId) {
-        return { isError: true, content: [{ type: 'text', text: '安全拦截: 无法删除当前正在登录的管理员账户自身。' }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: '安全拦截: 无法删除当前正在登录的管理员账户自身。' },
+          ],
+        }
       }
 
       const result = await db.delete(users).where(eq(users.id, args.targetUserId))
 
       if (result.rowCount === 0) {
-        return { isError: true, content: [{ type: 'text', text: `删除失败: 未找到 ID 为 ${args.targetUserId} 的用户。` }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: `删除失败: 未找到 ID 为 ${args.targetUserId} 的用户。` },
+          ],
+        }
       }
 
       return {
-        content: [{ type: 'text', text: `✅ 用户 (ID: ${args.targetUserId}) 及其所有关联数据已永久删除。` }],
+        content: [
+          { type: 'text', text: `✅ 用户 (ID: ${args.targetUserId}) 及其所有关联数据已永久删除。` },
+        ],
       }
     }
 
-    return { isError: true, content: [{ type: 'text', text: 'Invalid action.' }] }
+    return {
+      isError: true,
+      content: [
+        { type: 'text', text: 'Invalid action.' },
+      ],
+    }
   },
 })

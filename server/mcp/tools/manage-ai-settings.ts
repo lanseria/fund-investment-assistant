@@ -13,13 +13,14 @@ export default defineMcpTool({
   },
   handler: async ({ action, aiMode, aiSystemPrompt }) => {
     // 1. 认证检查
-    const event = useEvent()
-    const userId = event.context.userId
+    const userId = useMcpUserId()
 
     if (!userId) {
       return {
         isError: true,
-        content: [{ type: 'text', text: 'Authentication required. Please provide a valid API key.' }],
+        content: [
+          { type: 'text', text: 'Authentication required. Please provide a valid API key.' },
+        ],
       }
     }
 
@@ -34,18 +35,30 @@ export default defineMcpTool({
         })
 
         if (!user) {
-          return { isError: true, content: [{ type: 'text', text: '未找到当前用户信息，请重新登录获取新 Token。' }] }
+          return {
+            isError: true,
+            content: [
+              { type: 'text', text: '未找到当前用户信息，请重新登录获取新 Token。' },
+            ],
+          }
         }
 
         return {
-          content: [{
-            type: 'text',
-            text: `您的当前 AI 配置如下:\n\n- AI 操作模式 (aiMode): ${user.aiMode}\n- 策略提示词 (aiSystemPrompt):\n${user.aiSystemPrompt ? user.aiSystemPrompt : '(当前未设置自定义提示词，系统将使用默认内置模板)'}`,
-          }],
+          content: [
+            {
+              type: 'text',
+              text: `您的当前 AI 配置如下:\n\n- AI 操作模式 (aiMode): ${user.aiMode}\n- 策略提示词 (aiSystemPrompt):\n${user.aiSystemPrompt ? user.aiSystemPrompt : '(当前未设置自定义提示词，系统将使用默认内置模板)'}`,
+            },
+          ],
         }
       }
       catch (error: any) {
-        return { isError: true, content: [{ type: 'text', text: `查询失败: ${error.message}` }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: `查询失败: ${error.message}` },
+          ],
+        }
       }
     }
 
@@ -62,12 +75,20 @@ export default defineMcpTool({
 
       if (aiSystemPrompt !== undefined) {
         // 如果传入了空字符串，我们视作清空(null)以使用系统默认
-        updateData.aiSystemPrompt = aiSystemPrompt.trim() === '' ? null : aiSystemPrompt
-        logs.push(updateData.aiSystemPrompt ? `- 策略提示词已成功更新` : `- 策略提示词已被清空 (恢复系统默认)`)
+        updateData.aiSystemPrompt = aiSystemPrompt.trim() === ''
+          ? null
+          : aiSystemPrompt
+        logs.push(updateData.aiSystemPrompt
+          ? `- 策略提示词已成功更新`
+          : `- 策略提示词已被清空 (恢复系统默认)`)
       }
 
       if (Object.keys(updateData).length === 0) {
-        return { content: [{ type: 'text', text: '没有提供需要修改的参数。请指定 aiMode 或 aiSystemPrompt。' }] }
+        return {
+          content: [
+            { type: 'text', text: '没有提供需要修改的参数。请指定 aiMode 或 aiSystemPrompt。' },
+          ],
+        }
       }
 
       try {
@@ -76,17 +97,29 @@ export default defineMcpTool({
           .where(eq(users.id, userId))
 
         return {
-          content: [{
-            type: 'text',
-            text: `✅ AI 设置更新成功!\n\n${logs.join('\n')}`,
-          }],
+          content: [
+            {
+              type: 'text',
+              text: `✅ AI 设置更新成功!\n\n${logs.join('\n')}`,
+            },
+          ],
         }
       }
       catch (error: any) {
-        return { isError: true, content: [{ type: 'text', text: `更新失败: ${error.message}` }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: `更新失败: ${error.message}` },
+          ],
+        }
       }
     }
 
-    return { isError: true, content: [{ type: 'text', text: 'Invalid action.' }] }
+    return {
+      isError: true,
+      content: [
+        { type: 'text', text: 'Invalid action.' },
+      ],
+    }
   },
 })

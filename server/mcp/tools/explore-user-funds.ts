@@ -15,16 +15,17 @@ export default defineMcpTool({
   },
   handler: async (args) => {
     // 1. 认证检查（任意登录用户可用，不校验角色）
-    const event = useEvent()
-    const userId = event.context.userId
+    const userId = useMcpUserId()
 
     if (!userId) {
       return {
         isError: true,
-        content: [{
-          type: 'text',
-          text: 'Authentication required. Please provide a valid API key.',
-        }],
+        content: [
+          {
+            type: 'text',
+            text: 'Authentication required. Please provide a valid API key.',
+          },
+        ],
       }
     }
 
@@ -34,12 +35,18 @@ export default defineMcpTool({
     if (args.action === 'list_users') {
       try {
         const allUsers = await db.query.users.findMany({
-          orderBy: (u, { asc }) => [asc(u.id)],
+          orderBy: (u, { asc }) => [
+            asc(u.id),
+          ],
           columns: { id: true, username: true, role: true },
         })
 
         if (allUsers.length === 0) {
-          return { content: [{ type: 'text', text: '当前系统没有任何用户。' }] }
+          return {
+            content: [
+              { type: 'text', text: '当前系统没有任何用户。' },
+            ],
+          }
         }
 
         // 一次性取出全部持仓，在内存中按 userId 统计（系统规模较小，避免复杂聚合 SQL）
@@ -65,14 +72,21 @@ export default defineMcpTool({
           .join('\n')
 
         return {
-          content: [{
-            type: 'text',
-            text: `系统用户共 ${allUsers.length} 人:\n${formatted}\n\n提示: 使用 action=view 并提供 username 或 targetUserId 查看某人的基金列表。`,
-          }],
+          content: [
+            {
+              type: 'text',
+              text: `系统用户共 ${allUsers.length} 人:\n${formatted}\n\n提示: 使用 action=view 并提供 username 或 targetUserId 查看某人的基金列表。`,
+            },
+          ],
         }
       }
       catch (error: any) {
-        return { isError: true, content: [{ type: 'text', text: `查询失败: ${error.message}` }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: `查询失败: ${error.message}` },
+          ],
+        }
       }
     }
 
@@ -81,7 +95,12 @@ export default defineMcpTool({
       try {
         // 参数校验：username 与 targetUserId 至少提供一个
         if (!args.username && !args.targetUserId) {
-          return { isError: true, content: [{ type: 'text', text: '查看用户基金必须提供 username 或 targetUserId。' }] }
+          return {
+            isError: true,
+            content: [
+              { type: 'text', text: '查看用户基金必须提供 username 或 targetUserId。' },
+            ],
+          }
         }
 
         // 解析目标用户：优先 username，其次 targetUserId
@@ -100,12 +119,21 @@ export default defineMcpTool({
         }
 
         if (!targetUser) {
-          const key = args.username ? `用户名 "${args.username}"` : `用户 ID ${args.targetUserId}`
-          return { isError: true, content: [{ type: 'text', text: `未找到${key}。` }] }
+          const key = args.username
+            ? `用户名 "${args.username}"`
+            : `用户 ID ${args.targetUserId}`
+          return {
+            isError: true,
+            content: [
+              { type: 'text', text: `未找到${key}。` },
+            ],
+          }
         }
 
         // 按 type 构造筛选条件：held → shares 非空；watched → shares 为空；all → 不加额外条件
-        const conditions = [eq(holdings.userId, targetUser.id)]
+        const conditions = [
+          eq(holdings.userId, targetUser.id),
+        ]
         if (args.type === 'held')
           conditions.push(isNotNull(holdings.shares))
         else if (args.type === 'watched')
@@ -124,14 +152,20 @@ export default defineMcpTool({
           .innerJoin(funds, eq(holdings.fundCode, funds.code))
           .where(and(...conditions))
 
-        const typeLabel = args.type === 'held' ? '持仓' : args.type === 'watched' ? '关注' : ''
+        const typeLabel = args.type === 'held'
+          ? '持仓'
+          : args.type === 'watched'
+            ? '关注'
+            : ''
 
         if (rows.length === 0) {
           return {
-            content: [{
-              type: 'text',
-              text: `${targetUser.username} 目前没有任何${typeLabel}基金。`,
-            }],
+            content: [
+              {
+                type: 'text',
+                text: `${targetUser.username} 目前没有任何${typeLabel}基金。`,
+              },
+            ],
           }
         }
 
@@ -144,7 +178,11 @@ export default defineMcpTool({
             heldCount += 1
           else
             watchedCount += 1
-          const levelLabel = r.attentionLevel === 3 ? '核心' : r.attentionLevel === 2 ? '重点' : '普通'
+          const levelLabel = r.attentionLevel === 3
+            ? '核心'
+            : r.attentionLevel === 2
+              ? '重点'
+              : '普通'
           return {
             code: r.code,
             name: r.name,
@@ -157,33 +195,45 @@ export default defineMcpTool({
         })
 
         return {
-          content: [{
-            type: 'text',
-            text: JSON.stringify({
-              meta: buildMcpMeta({
-                asOf: localDateStr(),
-                staleness: { holdings: 'realtime (查询即返回)', nav: '不涉及净值' },
-              }),
-              data: {
-                user: { id: targetUser.id, username: targetUser.username },
-                summary: {
-                  total: rows.length,
-                  held: heldCount,
-                  watched: watchedCount,
-                  filter: args.type,
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                meta: buildMcpMeta({
+                  asOf: localDateStr(),
+                  staleness: { holdings: 'realtime (查询即返回)', nav: '不涉及净值' },
+                }),
+                data: {
+                  user: { id: targetUser.id, username: targetUser.username },
+                  summary: {
+                    total: rows.length,
+                    held: heldCount,
+                    watched: watchedCount,
+                    filter: args.type,
+                  },
+                  funds: fundList,
+                  hint: '对感兴趣的基金，可调用 manage_watchlist (action=add, fundCode=...) 加入你自己的关注。',
                 },
-                funds: fundList,
-                hint: '对感兴趣的基金，可调用 manage_watchlist (action=add, fundCode=...) 加入你自己的关注。',
-              },
-            }, null, 2),
-          }],
+              }, null, 2),
+            },
+          ],
         }
       }
       catch (error: any) {
-        return { isError: true, content: [{ type: 'text', text: `查询失败: ${error.message}` }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: `查询失败: ${error.message}` },
+          ],
+        }
       }
     }
 
-    return { isError: true, content: [{ type: 'text', text: 'Invalid action.' }] }
+    return {
+      isError: true,
+      content: [
+        { type: 'text', text: 'Invalid action.' },
+      ],
+    }
   },
 })

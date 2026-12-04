@@ -1,16 +1,17 @@
 // server/routes/api/transactions/daily.delete.ts
 import { and, eq, inArray } from 'drizzle-orm' // 导入 inArray
+import { HTTPError } from 'nitro/h3'
 import { fundTransactions, users } from '~~/server/database/schemas' // 导入 users 表定义
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
   const query = getQuery(event)
   const dateStr = query.date as string
 
   if (!dateStr) {
-    throw createError({ status: 400, statusText: 'Date is required (YYYY-MM-DD)' })
+    throw new HTTPError({ status: 400, statusText: 'Date is required (YYYY-MM-DD)' })
   }
 
   const db = useDb()

@@ -1,5 +1,6 @@
 // server/routes/api/admin/transactions/batch-replace.post.ts
 import { and, eq, inArray } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { fundTransactions, users } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
@@ -8,7 +9,12 @@ import { useDb } from '~~/server/utils/db'
 // 定义输入的 JSON 结构
 const TradeDecisionSchema = z.object({
   fundCode: z.string(),
-  action: z.enum(['buy', 'sell', 'convert_out', 'convert_in']),
+  action: z.enum([
+    'buy',
+    'sell',
+    'convert_out',
+    'convert_in',
+  ]),
   amount: z.number().nullable().optional(),
   shares: z.number().nullable().optional(),
   reason: z.string().optional(),
@@ -22,19 +28,19 @@ const BatchReplaceSchema = z.object({
   decisions: z.array(TradeDecisionSchema),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin') {
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
   }
 
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   let parsedBody
   try {
     parsedBody = await BatchReplaceSchema.parseAsync(body)
   }
   catch (e: any) {
-    throw createError({ status: 400, statusText: `Invalid JSON format: ${e.message}` })
+    throw new HTTPError({ status: 400, statusText: `Invalid JSON format: ${e.message}` })
   }
 
   const { userId, date, decisions } = parsedBody
@@ -46,7 +52,9 @@ export default defineEventHandler(async (event) => {
       where: eq(users.id, userId),
       columns: { aiMode: true },
     })
-    const defaultStatus = targetUser?.aiMode === 'auto' ? 'pending' : 'draft'
+    const defaultStatus = targetUser?.aiMode === 'auto'
+      ? 'pending'
+      : 'draft'
 
     // 1. 删除该用户在该日期下所有待处理 (pending) 和预操作 (draft) 的交易
     await tx.delete(fundTransactions)
@@ -72,7 +80,7 @@ export default defineEventHandler(async (event) => {
           else {
             // 如果指向的索引还未插入（比如指向后面的），则无法关联，抛出错误或忽略
             // 这里我们要求源交易（convert_out）必须在目标交易（convert_in）之前
-            throw createError({
+            throw new HTTPError({
               status: 400,
               statusText: `Decision at index ${index} refers to relatedIndex ${d.relatedIndex} which has not been processed yet. Please order 'convert_out' before 'convert_in'.`,
             })
@@ -84,8 +92,12 @@ export default defineEventHandler(async (event) => {
           fundCode: d.fundCode,
           type: d.action,
           status: defaultStatus,
-          orderAmount: d.amount ? String(d.amount) : null,
-          orderShares: d.shares ? String(d.shares) : null,
+          orderAmount: d.amount
+            ? String(d.amount)
+            : null,
+          orderShares: d.shares
+            ? String(d.shares)
+            : null,
           orderDate: date,
           note: `[人工修正] ${d.reason || ''}`,
           relatedId, // 写入关联 ID

@@ -27,7 +27,10 @@ export default defineTask({
 
     const sellTxs = pendingTxs.filter(t => t.type === 'sell' || t.type === 'convert_out')
     const buyTxs = pendingTxs.filter(t => t.type === 'buy' || t.type === 'convert_in')
-    const sortedTxs = [...sellTxs, ...buyTxs]
+    const sortedTxs = [
+      ...sellTxs,
+      ...buyTxs,
+    ]
 
     let processedCount = 0
     let skippedCount = 0
@@ -183,7 +186,9 @@ export default defineTask({
         // 新持仓时需先确保基金元数据存在(原 addHolding 的行为)。该调用对新基金会
         // 触发网络抓取,幂等且读多写少,放到事务外执行,避免长时间占用事务连接。
         if (!currentHolding) {
-          const fundInfo = await db.query.funds.findFirst({ where: eq(funds.code, tx.fundCode) })
+          const fundInfo = await db.query.funds.findFirst({
+            where: eq(funds.code, tx.fundCode),
+          })
           await findOrCreateFund(tx.fundCode, fundInfo?.fundType || 'open')
         }
 
@@ -196,15 +201,23 @@ export default defineTask({
             await trx.update(users)
               .set({ availableCash: sql`${users.availableCash} + ${cashDelta.toString()}` })
               .where(eq(users.id, tx.userId))
-            console.log(`[Cash] 用户 ${tx.userId} ${cashDelta.gt(0) ? '卖出回款' : '买入扣款'}: ${cashDelta.gt(0) ? '+' : ''}${cashDelta.toFixed(2)}`)
+            console.log(`[Cash] 用户 ${tx.userId} ${cashDelta.gt(0)
+              ? '卖出回款'
+              : '买入扣款'}: ${cashDelta.gt(0)
+              ? '+'
+              : ''}${cashDelta.toFixed(2)}`)
           }
 
           // 2. 更新持仓(shares/costPrice 归零时写 null,与原 updateHolding 语义一致)
           if (currentHolding) {
             await trx.update(holdings)
               .set({
-                shares: newShares ? String(newShares) : null,
-                costPrice: newCostPrice ? String(newCostPrice) : null,
+                shares: newShares
+                  ? String(newShares)
+                  : null,
+                costPrice: newCostPrice
+                  ? String(newCostPrice)
+                  : null,
               })
               .where(and(eq(holdings.userId, tx.userId), eq(holdings.fundCode, tx.fundCode)))
           }
@@ -212,8 +225,12 @@ export default defineTask({
             await trx.insert(holdings).values({
               userId: tx.userId,
               fundCode: tx.fundCode,
-              shares: newShares ? String(newShares) : null,
-              costPrice: newCostPrice ? String(newCostPrice) : null,
+              shares: newShares
+                ? String(newShares)
+                : null,
+              costPrice: newCostPrice
+                ? String(newCostPrice)
+                : null,
               attentionLevel: 1,
             })
           }

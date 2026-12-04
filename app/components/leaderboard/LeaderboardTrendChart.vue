@@ -7,7 +7,9 @@ const props = defineProps<{
 }>()
 
 const colorMode = useColorMode()
-provide(THEME_KEY, computed(() => colorMode.value === 'dark' ? 'dark' : 'default'))
+provide(THEME_KEY, computed(() => colorMode.value === 'dark'
+  ? 'dark'
+  : 'default'))
 
 const mode = ref<'rate' | 'amount'>('amount') // amount: 收益额, rate: 收益率
 
@@ -37,7 +39,9 @@ const chartData = computed(() => {
   const sliced = props.users
     .map(u => ({
       ...u,
-      history: rangeStart ? u.history.filter(p => p.date >= rangeStart!) : u.history,
+      history: rangeStart
+        ? u.history.filter(p => p.date >= rangeStart!)
+        : u.history,
     }))
     .filter(u => u.history.length > 0)
 
@@ -47,12 +51,17 @@ const chartData = computed(() => {
       dateSet.add(p.date)
   }
 
-  return { allDates: [...dateSet].sort(), users: sliced }
+  return {
+    allDates: [...dateSet].sort(),
+    users: sliced,
+  }
 })
 
 // 标签与提示框共用的数值格式化
 function formatTrendValue(val: number) {
-  const sign = val > 0 ? '+' : ''
+  const sign = val > 0
+    ? '+'
+    : ''
   if (mode.value === 'rate')
     return `${sign}${val.toFixed(2)}%`
   if (Math.abs(val) > 10000)
@@ -68,7 +77,12 @@ const chartOption = computed<EChartsOption>(() => {
 
   const series = users.map((u) => {
     // 日期 -> 数值 映射，未覆盖的日期置 null（曲线从各自首条记录开始）
-    const valueMap = new Map(u.history.map(p => [p.date, mode.value === 'amount' ? p.totalProfit : p.totalProfitRate]))
+    const valueMap = new Map(u.history.map(p => [
+      p.date,
+      mode.value === 'amount'
+        ? p.totalProfit
+        : p.totalProfitRate,
+    ]))
     return {
       name: u.username,
       type: 'line' as const,
@@ -78,7 +92,9 @@ const chartOption = computed<EChartsOption>(() => {
       // 线条结尾标注用户名与当前值
       endLabel: {
         show: true,
-        formatter: (params: any) => params.value == null ? '' : `${u.username} ${formatTrendValue(params.value)}`,
+        formatter: (params: any) => params.value == null
+          ? ''
+          : `${u.username} ${formatTrendValue(params.value)}`,
         fontSize: 11,
         distance: 8,
       },
@@ -90,28 +106,46 @@ const chartOption = computed<EChartsOption>(() => {
   return {
     tooltip: {
       trigger: 'axis',
-      valueFormatter: (val: unknown) => val == null ? '-' : formatTrendValue(Number(val)),
+      valueFormatter: (val: unknown) => val == null
+        ? '-'
+        : formatTrendValue(Number(val)),
     },
     legend: {
       type: 'scroll',
       top: 0,
       textStyle: { color: textColor, fontSize: 11 },
     },
-    grid: { top: 40, right: 110, bottom: 20, left: 50, containLabel: true },
+    grid: {
+      top: 40,
+      right: 110,
+      bottom: 20,
+      left: 50,
+      containLabel: true,
+    },
     xAxis: {
       type: 'category',
       data: allDates,
       axisLabel: { color: textColor },
-      axisLine: { lineStyle: { color: isDark ? '#4b5563' : '#e5e7eb' } },
+      axisLine: {
+        lineStyle: {
+          color: isDark ? '#4b5563' : '#e5e7eb',
+        },
+      },
     },
     yAxis: {
       type: 'value',
       scale: true,
       axisLabel: {
         color: textColor,
-        formatter: (val: number) => mode.value === 'rate' ? `${val}%` : `${val}`,
+        formatter: (val: number) => mode.value === 'rate'
+          ? `${val}%`
+          : `${val}`,
       },
-      splitLine: { lineStyle: { color: isDark ? '#374151' : '#f3f4f6' } },
+      splitLine: {
+        lineStyle: {
+          color: isDark ? '#374151' : '#f3f4f6',
+        },
+      },
     },
     series,
   } as EChartsOption

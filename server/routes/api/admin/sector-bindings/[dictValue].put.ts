@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { sectorBindings } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
@@ -18,16 +19,16 @@ const updateBindingSchema = z.object({
  * 管理员接口：修改板块绑定关系（重新绑定到另一个东财板块）。
  * 路径参数 dictValue 为项目板块 value（不可变，作为身份标识）。
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin')
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
 
   const dictValue = getRouterParam(event, 'dictValue')
   if (!dictValue)
-    throw createError({ status: 400, statusText: 'dictValue 是必需的' })
+    throw new HTTPError({ status: 400, statusText: 'dictValue 是必需的' })
 
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   const data = await updateBindingSchema.parseAsync(body)
 
   const db = useDb()
@@ -50,7 +51,7 @@ export default defineEventHandler(async (event) => {
     .returning()
 
   if (!updated)
-    throw createError({ status: 404, statusText: `未找到项目板块 "${dictValue}" 的绑定关系` })
+    throw new HTTPError({ status: 404, statusText: `未找到项目板块 "${dictValue}" 的绑定关系` })
 
   return updated
 })

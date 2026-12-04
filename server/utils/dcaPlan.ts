@@ -5,18 +5,33 @@ import { computeNextExecutionDate } from '~~/shared/dcaPlan'
 export const dcaPlanCreateSchema = z.object({
   fundCode: z.string().regex(/^\d{6}$/, '基金代码应为6位数字'),
   amount: z.number().positive('每期金额必须大于 0'),
-  frequency: z.enum(['daily', 'weekly', 'biweekly', 'monthly']),
+  frequency: z.enum([
+    'daily',
+    'weekly',
+    'biweekly',
+    'monthly',
+  ]),
   anchorDay: z.number().int().min(1).max(28).nullable().optional(),
 }).superRefine((data, ctx) => {
   const error = validatePlanRules(data.frequency, data.anchorDay ?? null)
-  if (error)
-    ctx.addIssue({ code: 'custom', message: error, path: ['anchorDay'] })
+  if (error) {
+    ctx.addIssue({
+      code: 'custom',
+      message: error,
+      path: ['anchorDay'],
+    })
+  }
 })
 
 /** 定投计划更新入参校验 (部分字段) */
 export const dcaPlanUpdateSchema = z.object({
   amount: z.number().positive('每期金额必须大于 0').optional(),
-  frequency: z.enum(['daily', 'weekly', 'biweekly', 'monthly']).optional(),
+  frequency: z.enum([
+    'daily',
+    'weekly',
+    'biweekly',
+    'monthly',
+  ]).optional(),
   anchorDay: z.number().int().min(1).max(28).nullable().optional(),
   enabled: z.boolean().optional(),
 })

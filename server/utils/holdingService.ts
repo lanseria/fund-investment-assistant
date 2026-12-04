@@ -34,8 +34,12 @@ export async function addHolding(data: HoldingCreateData) {
   const newHoldingData = {
     userId: data.userId,
     fundCode: data.code,
-    shares: data.shares ? String(data.shares) : null,
-    costPrice: data.costPrice ? String(data.costPrice) : null,
+    shares: data.shares
+      ? String(data.shares)
+      : null,
+    costPrice: data.costPrice
+      ? String(data.costPrice)
+      : null,
     attentionLevel: data.attentionLevel ?? 1,
   }
 
@@ -50,10 +54,16 @@ export async function updateHolding(userId: number, code: string, data: { shares
   const db = useDb()
 
   const updatePayload: any = {}
-  if (data.shares !== undefined)
-    updatePayload.shares = data.shares ? String(data.shares) : null
-  if (data.costPrice !== undefined)
-    updatePayload.costPrice = data.costPrice ? String(data.costPrice) : null
+  if (data.shares !== undefined) {
+    updatePayload.shares = data.shares
+      ? String(data.shares)
+      : null
+  }
+  if (data.costPrice !== undefined) {
+    updatePayload.costPrice = data.costPrice
+      ? String(data.costPrice)
+      : null
+  }
   if (data.attentionLevel !== undefined)
     updatePayload.attentionLevel = data.attentionLevel
 
@@ -166,7 +176,12 @@ export async function importHoldingsData(dataToImport: { code: string, shares: n
       else {
         console.error(`导入基金 ${item.code} 失败:`, error)
         skippedCount++
-        skippedItems.push({ code: item.code, reason: error instanceof Error ? error.message : String(error) })
+        skippedItems.push({
+          code: item.code,
+          reason: error instanceof Error
+            ? error.message
+            : String(error),
+        })
       }
     }
   }

@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { holdings } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
@@ -10,19 +11,19 @@ const mergeSchema = z.object({
   targetUserId: z.number().int(),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // 1. 权限验证
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin') {
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
   }
 
   // 2. 参数解析
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   const { sourceUserId, targetUserId } = await mergeSchema.parseAsync(body)
 
   if (sourceUserId === targetUserId) {
-    throw createError({ status: 400, statusText: '源用户和目标用户不能相同' })
+    throw new HTTPError({ status: 400, statusText: '源用户和目标用户不能相同' })
   }
 
   const db = useDb()
@@ -47,7 +48,7 @@ export default defineEventHandler(async (event) => {
   }
   catch (error: any) {
     console.error('Merge holdings error:', error)
-    throw createError({
+    throw new HTTPError({
       status: 500,
       statusText: `合并失败: ${error.message}`,
     })

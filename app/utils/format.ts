@@ -57,7 +57,9 @@ export function formatChange(change: number | string | null | undefined, digits 
   const num = Number(change)
   if (Number.isNaN(num) || change === null || change === undefined)
     return '-'
-  const sign = num > 0 ? '+' : ''
+  const sign = num > 0
+    ? '+'
+    : ''
   return `${sign}${num.toFixed(digits)}%`
 }
 
@@ -68,7 +70,9 @@ export function getChangeColorClass(change: number | string | null | undefined):
   const num = Number(change)
   if (Number.isNaN(num) || change === null || change === undefined || num === 0)
     return 'text-gray-500 dark:text-gray-400'
-  return num > 0 ? 'text-red-500 dark:text-red-400' : 'text-green-500 dark:text-green-400'
+  return num > 0
+    ? 'text-red-500 dark:text-red-400'
+    : 'text-green-500 dark:text-green-400'
 }
 
 /**

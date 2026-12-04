@@ -1,3 +1,4 @@
+import { HTTPError } from 'nitro/h3'
 // POST /api/holidays/import — 管理员整年导入法定节假日 (替换式)
 //
 // 请求体格式 (可直接粘贴由 AI 生成的数据,详见页面内"AI 提示词"):
@@ -26,12 +27,12 @@ const importSchema = z.object({
   { message: '所有日期都必须属于导入的年份' },
 )
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin')
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
 
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   try {
     const data = await importSchema.parseAsync(body)
     const count = await importYearHolidays(data)
@@ -39,7 +40,7 @@ export default defineEventHandler(async (event) => {
   }
   catch (error) {
     if (error instanceof z.ZodError) {
-      throw createError({ status: 400, statusText: error.issues[0]?.message || '导入数据格式无效' })
+      throw new HTTPError({ status: 400, statusText: error.issues[0]?.message || '导入数据格式无效' })
     }
     throw error
   }

@@ -146,21 +146,8 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-02-04',
   nitro: {
-    // Workaround for nuxt/nuxt#36467 (Nuxt 4.6.0 Windows): Nitro externals 用反斜杠路径解析 nuxt renderer,
-    // 字符串 inline 规则匹配不上 → renderer 被留作 external → 运行时拿不到 manifest 虚拟模块
-    // → 每页 500 "Either manifest or precomputed data must be provided"。正则强制内联；
-    // 升级到含修复的 nuxt (>=4.6.1) 后可删除本段。
-    externals: {
-      inline: [/[\\/]node_modules[\\/]nuxt[\\/]dist[\\/]/],
-    },
-    esbuild: {
-      options: {
-        target: 'esnext',
-      },
-    },
     scheduledTasks,
     experimental: {
-      database: true,
       tasks: true,
       asyncContext: true,
     },
@@ -203,4 +190,8 @@ export default defineNuxtConfig({
     route: '/mcp', // Default route for the MCP server
     dir: 'mcp', // Base directory for MCP definitions (relative to server/)
   },
+  // Nitro v3 (h3 v2, web 标准 Request/Response):安装 nitro 包即启用 v3 引擎,
+  // 这里关闭 nitroLegacy 兼容层 —— server 代码已全部迁移到 v3 写法
+  // (defineHandler / HTTPError / event.req.*, 详见 server/ 目录)
+  nitroLegacy: false,
 })

@@ -1,18 +1,19 @@
 /* eslint-disable no-console */
 import { eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { funds, navHistory, strategySignals } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // 权限校验
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin')
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
 
   const code = getRouterParam(event, 'code')
   if (!code)
-    throw createError({ status: 400, statusText: '基金代码 (code) 是必需的' })
+    throw new HTTPError({ status: 400, statusText: '基金代码 (code) 是必需的' })
 
   const db = useDb()
 
@@ -29,7 +30,7 @@ export default defineEventHandler(async (event) => {
   const result = await db.delete(funds).where(eq(funds.code, code))
 
   if (result.rowCount === 0)
-    throw createError({ status: 404, statusText: `未找到基金 ${code}` })
+    throw new HTTPError({ status: 404, statusText: `未找到基金 ${code}` })
 
   console.log(
     `[Admin] 管理员 '${admin.username}' 删除了基金 ${code} `
@@ -37,5 +38,5 @@ export default defineEventHandler(async (event) => {
   )
 
   // 成功删除，返回 204 No Content
-  setResponseStatus(event, 204)
+  event.res.status = 204
 })

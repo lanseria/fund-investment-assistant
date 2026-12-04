@@ -4,7 +4,7 @@ import { generateApiToken } from '~~/server/utils/apiToken'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // 1. 确保用户已通过网页登录 (Cookie Auth)
   const sessionUser = getUserFromEvent(event)
 

@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer'
 import iconv from 'iconv-lite'
+import { $fetch } from 'ofetch'
 
 interface FundRealtimeData {
   name: string
@@ -75,7 +76,7 @@ export async function fetchFundLofPrice(fundCode: string): Promise<FundRealtimeD
   try {
     // 将 responseType 从 'json' 或 'text' 改为 'arrayBuffer'
     // 这样 ofetch 就会返回原始的、未经解码的 ArrayBuffer 数据。
-    const responseBuffer = await $fetch<ArrayBuffer>(url, {
+    const responseBuffer = await $fetch(url, {
       responseType: 'arrayBuffer',
       headers: { Referer: 'https://gu.qq.com/' },
     })
@@ -441,7 +442,7 @@ export async function fetchMarketIndexes(codes: string[]): Promise<MarketIndexDa
   const url = `https://qt.gtimg.cn/q=${codes.join(',')}`
   // console.warn('[DEBUG] Fetching market indexes...', url)
   try {
-    const responseBuffer = await $fetch<ArrayBuffer>(url, {
+    const responseBuffer = await $fetch(url, {
       responseType: 'arrayBuffer',
     })
     const responseText = iconv.decode(Buffer.from(responseBuffer), 'GBK')

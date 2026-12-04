@@ -75,7 +75,9 @@ export function rollingRangePct(values: number[], window: number): (number | nul
     const slice = values.slice(i - window + 1, i + 1)
     const high = Math.max(...slice)
     const low = Math.min(...slice)
-    out[i] = low > 0 ? r2((high - low) / low * 100) : null
+    out[i] = low > 0
+      ? r2((high - low) / low * 100)
+      : null
   }
   return out
 }
@@ -143,8 +145,12 @@ export function clusterLevels(
   const groups: { part: PullbackZonePart, weight: number }[][] = []
   for (const c of valid) {
     const current = groups[groups.length - 1]
-    const groupHigh = current ? current[current.length - 1]!.part.value : 0
-    const gapPct = current ? (c.part.value - groupHigh) / groupHigh * 100 : Number.POSITIVE_INFINITY
+    const groupHigh = current
+      ? current[current.length - 1]!.part.value
+      : 0
+    const gapPct = current
+      ? (c.part.value - groupHigh) / groupHigh * 100
+      : Number.POSITIVE_INFINITY
     if (current && gapPct <= tolerancePct)
       current.push(c)
     else
@@ -160,7 +166,10 @@ export function clusterLevels(
       high: r4(high),
       mid: r4((low + high) / 2),
       score: group.reduce((sum, g) => sum + g.weight, 0),
-      parts: group.map(g => ({ ...g.part, value: r4(g.part.value) })),
+      parts: group.map(g => ({
+        ...g.part,
+        value: r4(g.part.value),
+      })),
     }
   })
 }
@@ -173,13 +182,20 @@ export function pickPrimaryZone(zones: PullbackZone[], nav: number): PullbackZon
   if (zones.length === 0)
     return null
   const below = zones.filter(z => z.mid <= nav * 1.01)
-  const pool = below.length > 0 ? below : zones
+  const pool = below.length > 0
+    ? below
+    : zones
   return pool.reduce((best, z) => {
     if (!best)
       return z
-    if (z.score !== best.score)
-      return z.score > best.score ? z : best
-    return z.mid > best.mid ? z : best
+    if (z.score !== best.score) {
+      return z.score > best.score
+        ? z
+        : best
+    }
+    return z.mid > best.mid
+      ? z
+      : best
   }, null as PullbackZone | null)
 }
 
@@ -194,8 +210,12 @@ function buildZoneCandidates(opts: {
 }): { part: PullbackZonePart, weight: number }[] {
   const list: { part: PullbackZonePart, weight: number }[] = []
   const push = (type: PullbackZonePart['type'], value: number | null, label: string, weight: number) => {
-    if (value !== null && Number.isFinite(value) && value > 0)
-      list.push({ part: { type, value, label }, weight })
+    if (value !== null && Number.isFinite(value) && value > 0) {
+      list.push({
+        part: { type, value, label },
+        weight,
+      })
+    }
   }
   push('emaFast', opts.emaFast, 'EMA9', 1)
   push('emaMid', opts.emaMid, 'EMA21', 3)
@@ -219,7 +239,14 @@ export function analyzePullback(
   const emaMid = computeEmaSeries(navs, params.emaMid)
   const emaSlow = computeEmaSeries(navs, params.emaSlow)
   const rangePct = rollingRangePct(navs, params.contractionWindow)
-  const series: PullbackSeries = { dates, nav: navs, emaFast, emaMid, emaSlow, rangePct }
+  const series: PullbackSeries = {
+    dates,
+    nav: navs,
+    emaFast,
+    emaMid,
+    emaSlow,
+    rangePct,
+  }
 
   const minBars = params.emaSlow + params.contractionWindow + params.pivotBars * 2 + 2
   if (navs.length < minBars) {
@@ -263,7 +290,9 @@ export function analyzePullback(
 
   const recentRange = rangePct[last] ?? null
   const priorIdx = last - params.contractionWindow
-  const priorRange = priorIdx >= 0 ? rangePct[priorIdx] ?? null : null
+  const priorRange = priorIdx >= 0
+    ? rangePct[priorIdx] ?? null
+    : null
   const contractionRatio = recentRange !== null && priorRange !== null && priorRange > 0
     ? r2(recentRange / priorRange)
     : null
@@ -282,7 +311,9 @@ export function analyzePullback(
 
   const lookback = Math.min(params.structureLookback, navs.length)
   const recentHigh = Math.max(...navs.slice(navs.length - lookback))
-  const drawdownFromHighPct = recentHigh > 0 ? r2((recentHigh - nav) / recentHigh * 100) : 0
+  const drawdownFromHighPct = recentHigh > 0
+    ? r2((recentHigh - nav) / recentHigh * 100)
+    : 0
 
   const structure: PullbackStructure = {
     bars: navs.length,
@@ -303,10 +334,21 @@ export function analyzePullback(
 
   // --- 4. 支撑区聚合 ---
   const highIdx = findPivotHighs(navs, params.pivotBars, 4)
-  const swingHigh = highIdx.length > 0 ? navs[highIdx[highIdx.length - 1]!]! : null
-  const swingLow = lowIdx.length > 0 ? navs[lowIdx[lowIdx.length - 1]!]! : null
+  const swingHigh = highIdx.length > 0
+    ? navs[highIdx[highIdx.length - 1]!]!
+    : null
+  const swingLow = lowIdx.length > 0
+    ? navs[lowIdx[lowIdx.length - 1]!]!
+    : null
   const zones = clusterLevels(
-    buildZoneCandidates({ emaFast: e9, emaMid: e21, emaSlow: e50, swingHigh, swingLow, recentHigh }),
+    buildZoneCandidates({
+      emaFast: e9,
+      emaMid: e21,
+      emaSlow: e50,
+      swingHigh,
+      swingLow,
+      recentHigh,
+    }),
     params.zoneTolerancePct,
   )
   const primaryZone = pickPrimaryZone(zones, nav)
@@ -314,9 +356,14 @@ export function analyzePullback(
   const keyZone = zones.reduce((best, z) => {
     if (!best)
       return z
-    if (z.score !== best.score)
-      return z.score > best.score ? z : best
-    return z.mid > best.mid ? z : best
+    if (z.score !== best.score) {
+      return z.score > best.score
+        ? z
+        : best
+    }
+    return z.mid > best.mid
+      ? z
+      : best
   }, null as PullbackZone | null)
 
   // --- 5. 状态机 ---
@@ -424,7 +471,10 @@ export function analyzePullback(
     primaryZone,
     keyZone,
     levels,
-    signals: { buy, sell: sell.slice(-20) },
+    signals: {
+      buy,
+      sell: sell.slice(-20),
+    },
     dataNote,
   }
 }

@@ -21,7 +21,9 @@ const route = useRoute()
 const router = useRouter()
 
 const statusFilter = ref<'all' | 'held' | 'sold'>(
-  route.query.status === 'held' || route.query.status === 'sold' ? route.query.status : 'all',
+  route.query.status === 'held' || route.query.status === 'sold'
+    ? route.query.status
+    : 'all',
 )
 const sortKey = ref<SortKey | null>((route.query.sort as SortKey) || 'holdingAmount')
 const sortOrder = ref<'asc' | 'desc'>((route.query.order as 'asc' | 'desc') || 'desc')
@@ -33,7 +35,9 @@ function setStatus(status: 'all' | 'held' | 'sold') {
 
 function setSort(key: SortKey) {
   if (sortKey.value === key) {
-    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
+    sortOrder.value = sortOrder.value === 'asc'
+      ? 'desc'
+      : 'asc'
   }
   else {
     sortKey.value = key
@@ -89,7 +93,9 @@ const displayData = computed(() => {
     const diff = typeof valA === 'string' || typeof valB === 'string'
       ? String(valA).localeCompare(String(valB))
       : Number(valA) - Number(valB)
-    return sortOrder.value === 'asc' ? diff : -diff
+    return sortOrder.value === 'asc'
+      ? diff
+      : -diff
   })
 })
 

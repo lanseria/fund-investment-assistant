@@ -1,11 +1,12 @@
 // server/routes/api/auth/me.get.ts
 import { eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { users } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
 import { clearAuthCookies } from '~~/server/utils/session'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // 1. 获取 Token 中的基础信息 (id, role 等)
   const tokenUser = getUserFromEvent(event)
 
@@ -20,7 +21,7 @@ export default defineEventHandler(async (event) => {
   // (数据库恢复导致 ID 复用/多实例串号)，清除会话强制重新登录，避免静默变成别人
   if (!user || user.username !== tokenUser.username) {
     clearAuthCookies(event)
-    throw createError({ status: 401, statusText: 'Session does not match this account. Please log in again.' })
+    throw new HTTPError({ status: 401, statusText: 'Session does not match this account. Please log in again.' })
   }
 
   // 3. 返回包含 aiSystemPrompt 的完整对象

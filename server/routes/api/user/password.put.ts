@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { users } from '~~/server/database/schemas'
 import { getUserFromEvent, hashPassword, verifyPassword } from '~~/server/utils/auth'
@@ -9,9 +10,9 @@ const changePasswordSchema = z.object({
   newPassword: z.string().min(6, '新密码至少6位'),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
   const data = await changePasswordSchema.parseAsync(body)
 
   const db = useDb()
@@ -21,7 +22,7 @@ export default defineEventHandler(async (event) => {
 
   // 验证旧密码（自助修改必须验证，区别于管理员重置）
   if (!dbUser || !(await verifyPassword(dbUser.password, data.oldPassword))) {
-    throw createError({
+    throw new HTTPError({
       status: 400,
       statusText: '旧密码错误',
     })

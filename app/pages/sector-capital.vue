@@ -26,7 +26,9 @@ const router = useRouter()
 
 const sectorType = computed<SectorType>({
   get: () => (route.query.type as SectorType) || 'industry',
-  set: val => router.replace({ query: { ...route.query, type: val } }),
+  set: val => router.replace({
+    query: { ...route.query, type: val },
+  }),
 })
 
 // 切换板块类型自动重新请求

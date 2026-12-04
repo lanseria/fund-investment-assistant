@@ -3,14 +3,17 @@ import { dcaPlans } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
   const db = useDb()
 
   const plans = await db.query.dcaPlans.findMany({
     where: eq(dcaPlans.userId, user.id),
     // 启用中的在前,同组内按下次扣款日升序
-    orderBy: [desc(dcaPlans.enabled), asc(dcaPlans.nextExecutionDate)],
+    orderBy: [
+      desc(dcaPlans.enabled),
+      asc(dcaPlans.nextExecutionDate),
+    ],
     with: { fund: true },
   })
 

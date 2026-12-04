@@ -50,7 +50,7 @@ export interface FundProfitsData {
   }
 }
 
-export default defineEventHandler(async (event): Promise<FundProfitsData> => {
+export default defineHandler(async (event): Promise<FundProfitsData> => {
   const user = getUserFromEvent(event)
   const db = useDb()
 
@@ -63,26 +63,43 @@ export default defineEventHandler(async (event): Promise<FundProfitsData> => {
         eq(fundTransactions.userId, user.id),
         eq(fundTransactions.status, 'confirmed'),
       ),
-      orderBy: [asc(fundTransactions.orderDate)],
+      orderBy: [
+        asc(fundTransactions.orderDate),
+      ],
     }),
   ])
 
   // 涉及基金 = 有已确认交易的 ∪ 当前仍有持仓份额的 (纯关注、从未交易的基金没有收益数据,不纳入)
-  const txCodes = [...new Set(confirmedTxs.map(t => t.fundCode))]
+  const txCodes = [
+    ...new Set(confirmedTxs.map(t => t.fundCode)),
+  ]
   const heldCodes = userHoldings
     .filter(h => h.shares && new BigNumber(h.shares).isGreaterThan(0))
     .map(h => h.fundCode)
-  const codes = [...new Set([...txCodes, ...heldCodes])]
+  const codes = [
+    ...new Set([
+      ...txCodes,
+      ...heldCodes,
+    ]),
+  ]
 
   if (codes.length === 0) {
     return {
       funds: [],
-      summary: { fundCount: 0, heldCount: 0, soldCount: 0, totalHoldingAmount: 0, totalProfit: 0 },
+      summary: {
+        fundCount: 0,
+        heldCount: 0,
+        soldCount: 0,
+        totalHoldingAmount: 0,
+        totalProfit: 0,
+      },
     }
   }
 
   const [fundInfos, latest2NavsMap] = await Promise.all([
-    db.query.funds.findMany({ where: inArray(funds.code, codes) }),
+    db.query.funds.findMany({
+      where: inArray(funds.code, codes),
+    }),
     getBatchLatest2Navs(codes),
   ])
   const fundMap = new Map(fundInfos.map(f => [f.code, f]))
@@ -180,10 +197,17 @@ export default defineEventHandler(async (event): Promise<FundProfitsData> => {
 
   // 默认排序:持有中在前,组内按持有金额/累计收益降序 (前端可再排序)
   rows.sort((a, b) => {
-    if (a.status !== b.status)
-      return a.status === 'held' ? -1 : 1
-    const keyA = a.status === 'held' ? (a.holdingAmount ?? 0) : a.totalProfit
-    const keyB = b.status === 'held' ? (b.holdingAmount ?? 0) : b.totalProfit
+    if (a.status !== b.status) {
+      return a.status === 'held'
+        ? -1
+        : 1
+    }
+    const keyA = a.status === 'held'
+      ? (a.holdingAmount ?? 0)
+      : a.totalProfit
+    const keyB = b.status === 'held'
+      ? (b.holdingAmount ?? 0)
+      : b.totalProfit
     return keyB - keyA
   })
 

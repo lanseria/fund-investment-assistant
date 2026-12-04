@@ -68,13 +68,21 @@ export function useDashboardData(holdings: Ref<Holding[]>) {
   // Actions
   function handleSetSort(key: SortableKey) {
     if (sortKey.value === key) {
-      sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
+      sortOrder.value = sortOrder.value === 'asc'
+        ? 'desc'
+        : 'asc'
     }
     else {
       sortKey.value = key
       sortOrder.value = 'desc'
     }
-    router.replace({ query: { ...getQueryParams(), sort: sortKey.value, order: sortOrder.value } })
+    router.replace({
+      query: {
+        ...getQueryParams(),
+        sort: sortKey.value,
+        order: sortOrder.value,
+      },
+    })
   }
 
   function toggleHeldFilter() {
@@ -105,7 +113,13 @@ export function useDashboardData(holdings: Ref<Holding[]>) {
 
   // 筛选条件变化时同步到 URL（可分享/刷新保留）
   watch(filters, () => {
-    router.replace({ query: { ...getQueryParams(), sort: sortKey.value, order: sortOrder.value } })
+    router.replace({
+      query: {
+        ...getQueryParams(),
+        sort: sortKey.value,
+        order: sortOrder.value,
+      },
+    })
   }, { deep: true })
 
   // 判断单只持仓是否满足筛选条件（组内为或、组间为与）
@@ -116,7 +130,9 @@ export function useDashboardData(holdings: Ref<Holding[]>) {
     if (mainActions.length) {
       const base = h.signals?.base
       // 命中标签：主力行为直接取 base；否则归为「基础走势」
-      const label = base && MAIN_ACTIONS.includes(base) ? base : BASE_TREND
+      const label = base && MAIN_ACTIONS.includes(base)
+        ? base
+        : BASE_TREND
       if (!mainActions.includes(label))
         return false
     }

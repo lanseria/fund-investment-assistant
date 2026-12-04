@@ -1,3 +1,4 @@
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { syncSectorCapitalSnapshot } from '~~/server/utils/sectorSnapshot'
@@ -11,14 +12,17 @@ const syncSchema = z.object({
  * 管理员接口：手动触发板块主力资金快照抓取。
  * 可指定 date 用于回补历史数据；不指定则抓取当日。
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin')
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
 
   const query = getQuery(event)
-  const body = await readBody(event).catch(() => ({}))
-  const { date } = await syncSchema.parseAsync({ ...body, ...query })
+  const body = await event.req.json().catch(() => ({}))
+  const { date } = await syncSchema.parseAsync({
+    ...body,
+    ...query,
+  })
 
   try {
     const result = await syncSectorCapitalSnapshot(date)
@@ -29,7 +33,7 @@ export default defineEventHandler(async (event) => {
   }
   catch (error: any) {
     console.error('手动触发板块资金快照失败:', error)
-    throw createError({
+    throw new HTTPError({
       status: 500,
       statusText: error.data?.detail || error.message || '快照抓取失败，请查看服务器日志。',
     })

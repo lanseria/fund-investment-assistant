@@ -15,16 +15,17 @@ export default defineMcpTool({
   },
   handler: async ({ action, fundCode, fundType }) => {
     // 1. 认证检查
-    const event = useEvent()
-    const userId = event.context.userId
+    const userId = useMcpUserId()
 
     if (!userId) {
       return {
         isError: true,
-        content: [{
-          type: 'text',
-          text: 'Authentication required. Please provide a valid API key.',
-        }],
+        content: [
+          {
+            type: 'text',
+            text: 'Authentication required. Please provide a valid API key.',
+          },
+        ],
       }
     }
 
@@ -51,21 +52,27 @@ export default defineMcpTool({
         const fundName = fundInfo?.name || fundCode
 
         return {
-          content: [{
-            type: 'text',
-            text: `✅ 已成功关注基金：${fundName} (${fundCode})。\n系统将开始定时同步其净值并计算策略信号。`,
-          }],
+          content: [
+            {
+              type: 'text',
+              text: `✅ 已成功关注基金：${fundName} (${fundCode})。\n系统将开始定时同步其净值并计算策略信号。`,
+            },
+          ],
         }
       }
       catch (error: any) {
         if (error instanceof HoldingExistsError) {
           return {
-            content: [{ type: 'text', text: `ℹ️ 该基金 (${fundCode}) 已经在您的列表（持仓或关注）中了，无需重复添加。` }],
+            content: [
+              { type: 'text', text: `ℹ️ 该基金 (${fundCode}) 已经在您的列表（持仓或关注）中了，无需重复添加。` },
+            ],
           }
         }
         return {
           isError: true,
-          content: [{ type: 'text', text: `添加失败: ${error.message}` }],
+          content: [
+            { type: 'text', text: `添加失败: ${error.message}` },
+          ],
         }
       }
     }
@@ -77,26 +84,37 @@ export default defineMcpTool({
         await deleteHolding(userId, fundCode)
 
         return {
-          content: [{
-            type: 'text',
-            text: `✅ 已移除基金 (${fundCode})。相关持仓记录及自定义设置已删除。`,
-          }],
+          content: [
+            {
+              type: 'text',
+              text: `✅ 已移除基金 (${fundCode})。相关持仓记录及自定义设置已删除。`,
+            },
+          ],
         }
       }
       catch (error: any) {
         if (error instanceof HoldingNotFoundError) {
           return {
             isError: true,
-            content: [{ type: 'text', text: `移除失败：您并未持有或关注基金 ${fundCode}。` }],
+            content: [
+              { type: 'text', text: `移除失败：您并未持有或关注基金 ${fundCode}。` },
+            ],
           }
         }
         return {
           isError: true,
-          content: [{ type: 'text', text: `移除失败: ${error.message}` }],
+          content: [
+            { type: 'text', text: `移除失败: ${error.message}` },
+          ],
         }
       }
     }
 
-    return { isError: true, content: [{ type: 'text', text: 'Invalid action.' }] }
+    return {
+      isError: true,
+      content: [
+        { type: 'text', text: 'Invalid action.' },
+      ],
+    }
   },
 })

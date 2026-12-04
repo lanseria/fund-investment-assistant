@@ -37,7 +37,9 @@ const filteredHistory = computed(() => {
     // 本年：找到今年第一条记录
     const yearStart = `${new Date().getFullYear()}-01-01`
     const idx = data.value.history.findIndex(p => p.date >= yearStart)
-    return idx >= 0 ? data.value.history.slice(idx) : data.value.history
+    return idx >= 0
+      ? data.value.history.slice(idx)
+      : data.value.history
   }
 
   const startIdx = Math.max(0, total - filter.days)

@@ -1,13 +1,14 @@
 import { eq, sql } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { funds, holdings } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // 权限校验：确保是管理员
   const admin = getUserFromEvent(event)
   if (admin.role !== 'admin')
-    throw createError({ status: 403, statusText: 'Forbidden: Admins only' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden: Admins only' })
 
   const db = useDb()
 

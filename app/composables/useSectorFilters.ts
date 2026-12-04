@@ -36,7 +36,9 @@ export function useSectorFilters(sectors: MaybeRefOrGetter<SectorCapitalItem[] |
 
   function toggleSort(key: SectorSortKey) {
     if (sortKey.value === key) {
-      sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
+      sortOrder.value = sortOrder.value === 'asc'
+        ? 'desc'
+        : 'asc'
     }
     else {
       sortKey.value = key
@@ -78,7 +80,9 @@ export function useSectorFilters(sectors: MaybeRefOrGetter<SectorCapitalItem[] |
           valA = Number(a[sortKey.value]) || 0
           valB = Number(b[sortKey.value]) || 0
       }
-      return sortOrder.value === 'asc' ? valA - valB : valB - valA
+      return sortOrder.value === 'asc'
+        ? valA - valB
+        : valB - valA
     })
 
     return result

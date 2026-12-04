@@ -1,10 +1,12 @@
 /* eslint-disable no-console */
+import type { H3Event } from 'nitro/h3'
+import { createEventStream } from 'nitro/h3'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { emitter } from '~~/server/utils/emitter'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
-  const eventStream = createEventStream(event)
+  const eventStream = createEventStream(event as H3Event)
 
   async function sendUpdate() {
     try {

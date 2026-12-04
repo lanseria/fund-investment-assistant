@@ -1,6 +1,7 @@
 // server/utils/fundEstimateSource.ts
 
 import type { F10HoldingsParsed } from '~~/shared/fundEstimate'
+import { $fetch } from 'ofetch'
 import { parseF10HoldingsPayload, resolveIndexSecid } from '~~/shared/fundEstimate'
 
 /**
@@ -80,7 +81,7 @@ export async function fetchFundTopHoldings(code: string): Promise<F10HoldingsPar
     if (attempt > 1)
       await sleep(RETRY_DELAYS_MS[attempt - 2] ?? 900)
     try {
-      const raw = await $fetch<string>(F10_API, {
+      const raw = await $fetch(F10_API, {
         params: {
           type: 'jjcc',
           code,

@@ -46,7 +46,9 @@ export function mapSignalsToMarkPoints(
   isDark: boolean,
 ): any[] {
   const isBuy = signalType === '买入'
-  const color = isBuy ? (isDark ? '#f87171' : '#ef4444') : (isDark ? '#4ade80' : '#22c55e')
+  const color = isBuy
+    ? (isDark ? '#f87171' : '#ef4444')
+    : (isDark ? '#4ade80' : '#22c55e')
   const symbol = isBuy ? 'pin' : 'triangle'
   const symbolRotate = isBuy ? 0 : 180
 
@@ -133,7 +135,9 @@ export function mapTransactionsToMarkPoints(
     }
 
     // 获取该日期的净值 (取第一笔交易的 confirmedNav 或历史净值)
-    let val = txList[0].confirmedNav ? Number(txList[0].confirmedNav) : null
+    let val = txList[0].confirmedNav
+      ? Number(txList[0].confirmedNav)
+      : null
     if (!val) {
       const historyPoint = history.find(h => h.date === date)
       if (historyPoint)
@@ -145,7 +149,9 @@ export function mapTransactionsToMarkPoints(
 
     // 对象字面量中包含自定义属性 transactionList
     markPoints.push({
-      name: isMixed ? `交易-混合` : `交易-${firstType}`,
+      name: isMixed
+        ? `交易-混合`
+        : `交易-${firstType}`,
       coord: [date, val],
       transactionList: txList, // 自定义字段
       symbol,
@@ -191,7 +197,9 @@ export function buildTransactionBarSeries(transactions: any[] | undefined, dates
   return (Object.keys(transactionMeta) as TransactionType[]).map((type) => {
     const data = dates.map((date) => {
       const value = groupedAmounts.get(date)?.[type]
-      return value === undefined ? null : value
+      return value === undefined
+        ? null
+        : value
     })
 
     return {

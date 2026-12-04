@@ -1,5 +1,6 @@
 // server/middleware/auth.ts
 import type { UserPayload } from '~~/server/utils/auth'
+import { HTTPError } from 'nitro/h3'
 import { decrypt } from 'paseto-ts/v4'
 import { AUTH_COOKIE_NAME } from '~~/server/utils/session'
 
@@ -16,8 +17,8 @@ const PUBLIC_API_ROUTES = [
   '/api/dev/init-assets',
 ]
 
-export default defineEventHandler(async (event) => {
-  const path = event.path
+export default defineHandler(async (event) => {
+  const path = event.url.pathname + event.url.search
 
   // 如果不是 API 路由或属于公开路由，则跳过
   if (!path.startsWith('/api/') || PUBLIC_API_ROUTES.some(route => path.startsWith(route)))
@@ -27,7 +28,7 @@ export default defineEventHandler(async (event) => {
   const token = getCookie(event, AUTH_COOKIE_NAME)
 
   if (!token) {
-    throw createError({
+    throw new HTTPError({
       status: 401,
       statusText: 'Authorization token is missing from cookies',
     })
@@ -50,7 +51,7 @@ export default defineEventHandler(async (event) => {
     // 降级日志级别为 warn，因为这是预期的认证失败，不是系统崩溃
     console.warn(`Token validation failed for path ${path}:`, error.message)
 
-    throw createError({
+    throw new HTTPError({
       status: 401,
       statusText: 'Invalid or expired token',
     })

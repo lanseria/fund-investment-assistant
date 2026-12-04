@@ -33,8 +33,11 @@ export function computeRsi(closes: number[], period: number): number | null {
     dn = (Math.abs(diffs[i]!) + (period - 1) * dn) / period
   }
 
-  if (dn === 0)
-    return up === 0 ? null : 100
+  if (dn === 0) {
+    return up === 0
+      ? null
+      : 100
+  }
 
   return Number(((up / dn) * 100).toFixed(2))
 }

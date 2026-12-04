@@ -23,7 +23,9 @@ const selectedDate = ref(format(new Date(), 'yyyy-MM-dd')) // 当前选中的日
 // 后端现在返回结构化的 { user, txs } 数组
 const { data: groupedTransactions, pending, refresh } = await useAsyncData(
   `daily-ops-${selectedDate.value}`,
-  () => apiFetch<any[]>('/api/transactions/daily', { params: { date: selectedDate.value } }),
+  () => apiFetch<any[]>('/api/transactions/daily', {
+    params: { date: selectedDate.value },
+  }),
   {
     watch: [selectedDate],
   },
@@ -73,13 +75,19 @@ async function handleCopyPrompt(userId: number, username: string) {
 
 // 打开导入模态框
 function openImportModal(user: { id: number, username: string }) {
-  importTargetUser.value = { ...user, id: Number(user.id) } // 确保 id 是数字
+  importTargetUser.value = {
+    ...user,
+    id: Number(user.id),
+  } // 确保 id 是数字
   importJsonContent.value = '' // 清空
   isImportModalOpen.value = true
 }
 
 function openAiFixModal(user: { id: number, username: string }) {
-  aiFixTargetUser.value = { ...user, id: Number(user.id) }
+  aiFixTargetUser.value = {
+    ...user,
+    id: Number(user.id),
+  }
   aiFixModel.value = 'deepseek-v4.1-flash-1017'
   isAiFixModalOpen.value = true
 }
@@ -102,7 +110,9 @@ async function handleImportJsonSubmit() {
   try {
     const parsed = JSON.parse(importJsonContent.value)
     // 兼容 { decisions: [...] } 格式或直接 [...] 格式
-    decisions = Array.isArray(parsed) ? parsed : (parsed.decisions || [])
+    decisions = Array.isArray(parsed)
+      ? parsed
+      : (parsed.decisions || [])
     if (!Array.isArray(decisions))
       throw new Error('Format error')
   }

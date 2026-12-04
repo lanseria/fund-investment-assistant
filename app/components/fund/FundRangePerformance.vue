@@ -22,7 +22,9 @@ function formatPerformance(key: string) {
   const val = props.performance?.[key]
   if (val === null || val === undefined)
     return '--'
-  return `${val > 0 ? '+' : ''}${val.toFixed(2)}%`
+  return `${val > 0
+    ? '+'
+    : ''}${val.toFixed(2)}%`
 }
 
 function getPerformanceClass(key: string) {

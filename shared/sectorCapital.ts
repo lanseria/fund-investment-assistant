@@ -9,5 +9,7 @@ export function parseYi(str: string | null | undefined): number | null {
   if (!str)
     return null
   const num = Number(str.replace(/亿/g, '').trim())
-  return Number.isNaN(num) ? null : num
+  return Number.isNaN(num)
+    ? null
+    : num
 }

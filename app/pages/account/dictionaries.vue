@@ -35,7 +35,9 @@ const { data: dictData, pending: dataPending, refresh: refreshData } = useAsyncD
       return Promise.resolve([])
     return apiFetch<any[]>(`/api/admin/dict-data/${selectedType.value}`)
   },
-  { watch: [selectedType] }, // 监听 selectedType 的变化，自动重新获取数据
+  {
+    watch: [selectedType],
+  }, // 监听 selectedType 的变化，自动重新获取数据
 )
 
 // --- Modal Logic ---
@@ -60,7 +62,9 @@ function openEditDataModal(data: any) {
 async function handleTypeSubmit() {
   try {
     const isEditing = !!editingType.value.createdAt // 简单判断是否为编辑
-    const url = isEditing ? `/api/admin/dict-types/${editingType.value.type}` : '/api/admin/dict-types'
+    const url = isEditing
+      ? `/api/admin/dict-types/${editingType.value.type}`
+      : '/api/admin/dict-types'
     const method = isEditing ? 'PUT' : 'POST'
 
     const newOrUpdatedType = await apiFetch<any>(url, { method, body: editingType.value })
@@ -78,7 +82,9 @@ async function handleTypeSubmit() {
 async function handleDataSubmit() {
   try {
     const isEditing = !!editingData.value.id
-    const url = isEditing ? `/api/admin/dict-data/${editingData.value.id}` : '/api/admin/dict-data'
+    const url = isEditing
+      ? `/api/admin/dict-data/${editingData.value.id}`
+      : '/api/admin/dict-data'
     const method = isEditing ? 'PUT' : 'POST'
 
     await apiFetch(url, { method, body: editingData.value })

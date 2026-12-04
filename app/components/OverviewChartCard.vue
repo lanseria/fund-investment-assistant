@@ -31,7 +31,9 @@ const { getLabel } = useDictStore() // 引入获取字典标签的方法
 
 function toggleAttention() {
   // 1 -> 2 -> 3 -> 1 循环切换
-  const nextLevel = props.fund.attentionLevel >= 3 ? 1 : props.fund.attentionLevel + 1
+  const nextLevel = props.fund.attentionLevel >= 3
+    ? 1
+    : props.fund.attentionLevel + 1
   emit('update-attention', props.fund.code, nextLevel)
 }
 
@@ -57,8 +59,17 @@ const slicedData = computed(() => {
     ? (fullData as RsiChartData).dates
     : (fullData as { history: HoldingHistoryPoint[] }).history.map(p => p.date)
 
-  if (!allDates || allDates.length === 0)
-    return isRsi ? { dates: [], netValues: [], rsiValues: [], signals: { buy: [], sell: [] }, config: (fullData as RsiChartData).config } : { history: [], signals: [] }
+  if (!allDates || allDates.length === 0) {
+    return isRsi
+      ? {
+          dates: [],
+          netValues: [],
+          rsiValues: [],
+          signals: { buy: [], sell: [] },
+          config: (fullData as RsiChartData).config,
+        }
+      : { history: [], signals: [] }
+  }
 
   // 2. 计算起始索引
   const totalPoints = allDates.length

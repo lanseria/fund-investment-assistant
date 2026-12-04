@@ -31,17 +31,19 @@ const chartOption = computed<EChartsOption>(() => {
       min: 'dataMin',
       max: 'dataMax',
     },
-    series: [{
-      data: props.data.chartData.map(p => p[1]),
-      type: 'line',
-      showSymbol: false,
-      smooth: true,
-      lineStyle: { color: chartColor, width: 2 },
-      areaStyle: {
-        color: chartColor,
-        opacity: 0.1,
+    series: [
+      {
+        data: props.data.chartData.map(p => p[1]),
+        type: 'line',
+        showSymbol: false,
+        smooth: true,
+        lineStyle: { color: chartColor, width: 2 },
+        areaStyle: {
+          color: chartColor,
+          opacity: 0.1,
+        },
       },
-    }],
+    ],
   }
 })
 </script>

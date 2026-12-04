@@ -16,15 +16,24 @@ export function useRedemptionFees(holding: Ref<Holding>) {
     return fees.map((f) => {
       // 从 holdingPeriod 提取天数阈值(如"大于等于7天"→7、"小于30天"→30),用于配色
       const dayMatch = f.holdingPeriod.match(/(\d+)\s*天/)
-      const days = dayMatch ? Number(dayMatch[1]) : null
-      return { holdingPeriod: f.holdingPeriod, rate: f.rate, days, colorClass: tierColorClass(days, f.rate) }
+      const days = dayMatch
+        ? Number(dayMatch[1])
+        : null
+      return {
+        holdingPeriod: f.holdingPeriod,
+        rate: f.rate,
+        days,
+        colorClass: tierColorClass(days, f.rate),
+      }
     })
   })
 
   // 默认只展示最后一档(通常为 0.00% 免赎回费档),点击弹出完整费率详情对话框
   const lastRedemptionTag = computed(() => {
     const last = redemptionFeeTags.value?.at(-1)
-    return last ? { ...last, text: `${last.holdingPeriod}${last.rate}` } : null
+    return last
+      ? { ...last, text: `${last.holdingPeriod}${last.rate}` }
+      : null
   })
   // 费率详情对话框显示状态
   const feesDialogOpen = ref(false)
@@ -59,15 +68,31 @@ export function useRedemptionFees(holding: Ref<Holding>) {
   // 计算最近一次买入的持有状态
   const lastBuyStatus = computed(() => {
     const txs = holding.value.recentTransactions
-    if (!txs || txs.length === 0)
-      return { isSafe: true, label: '无近买', days: 7, rate: null, date: null, title: '无近期买入记录' }
+    if (!txs || txs.length === 0) {
+      return {
+        isSafe: true,
+        label: '无近买',
+        days: 7,
+        rate: null,
+        date: null,
+        title: '无近期买入记录',
+      }
+    }
 
     // 找到最近的一笔买入交易（包含普通买入和转换转入）
     const lastBuy = txs.find(t => t.type === 'buy' || t.type === 'convert_in')
 
     // 如果最近7笔没有买入，说明买入很久了，肯定是安全的
-    if (!lastBuy)
-      return { isSafe: true, label: '7天+', days: 8, rate: null, date: null, title: '近期无买入,持有期充足' }
+    if (!lastBuy) {
+      return {
+        isSafe: true,
+        label: '7天+',
+        days: 8,
+        rate: null,
+        date: null,
+        title: '近期无买入,持有期充足',
+      }
+    }
 
     const buyDate = parseISO(lastBuy.date)
     // 计算持有天数 (今天 - 买入日期)
@@ -84,16 +109,32 @@ export function useRedemptionFees(holding: Ref<Holding>) {
       const title = isSafe
         ? `安全: 最近买入于 ${lastBuy.date},已持有 ${diffDays} 天,当前赎回费率 ${matched.rate} (免赎回费)`
         : `警告: 最近买入于 ${lastBuy.date},仅持有 ${diffDays} 天,当前赎回费率 ${matched.rate}!`
-      return { isSafe, label, days: diffDays, rate: matched.rate, date: lastBuy.date, title }
+      return {
+        isSafe,
+        label,
+        days: diffDays,
+        rate: matched.rate,
+        date: lastBuy.date,
+        title,
+      }
     }
 
     // 无费率数据时回退到 7 天启发式
     const isSafe = diffDays >= 7
-    const label = diffDays >= 7 ? '7天+' : `${diffDays}天`
+    const label = diffDays >= 7
+      ? '7天+'
+      : `${diffDays}天`
     const title = isSafe
       ? `安全: 最近买入于 ${lastBuy.date},已持有 ${diffDays} 天。赎回费率较低。`
       : `警告: 最近买入于 ${lastBuy.date},仅持有 ${diffDays} 天!现在卖出可能面临 1.5% 惩罚性费率。`
-    return { isSafe, label, days: diffDays, rate: null, date: lastBuy.date, title }
+    return {
+      isSafe,
+      label,
+      days: diffDays,
+      rate: null,
+      date: lastBuy.date,
+      title,
+    }
   })
 
   // 持有期提示标签的配色:按实际持有天数的固定阈值判断
@@ -107,7 +148,9 @@ export function useRedemptionFees(holding: Ref<Holding>) {
     return 'border-amber-200 text-amber-600 bg-amber-50 animate-pulse dark:border-amber-800/50 dark:bg-amber-900/20 dark:text-amber-400'
   })
   const holdingBadgeIcon = computed(() =>
-    lastBuyStatus.value.days >= 30 ? 'i-carbon-shield-check' : 'i-carbon-hourglass',
+    lastBuyStatus.value.days >= 30
+      ? 'i-carbon-shield-check'
+      : 'i-carbon-hourglass',
   )
 
   // 基金名称旁的最近买入时点提示:无近买/≥30天 绿、[7,30)天 黄、<7天 红

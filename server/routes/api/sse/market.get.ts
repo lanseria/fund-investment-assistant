@@ -1,11 +1,13 @@
 /* eslint-disable no-console */
+import type { H3Event } from 'nitro/h3'
 // server/routes/api/sse/market.get.ts
 import type { MarketIndexData } from '~~/server/utils/dataFetcher'
+import { createEventStream } from 'nitro/h3'
 import { emitter } from '~~/server/utils/emitter'
 import { getCachedMarketData } from '~~/server/utils/market'
 
-export default defineEventHandler(async (event) => {
-  const eventStream = createEventStream(event)
+export default defineHandler(async (event) => {
+  const eventStream = createEventStream(event as H3Event)
 
   const sendUpdate = (data: Record<string, MarketIndexData>) => {
     eventStream.push(JSON.stringify(data))

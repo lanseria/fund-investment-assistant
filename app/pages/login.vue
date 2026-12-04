@@ -14,7 +14,9 @@ const { cycleTheme, currentTheme } = useTheme()
 const colorMode = useColorMode()
 
 function toggleDark() {
-  colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'
+  colorMode.preference = colorMode.value === 'dark'
+    ? 'light'
+    : 'dark'
 }
 
 // 使用 VueUse 的 useLocalStorage 持久化状态

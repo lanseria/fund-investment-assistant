@@ -1,4 +1,4 @@
-import type { H3Event } from 'h3'
+import type { RequestEvent } from 'nuxt/schema'
 /**
  * Chat Agent 核心 ReAct 循环（流式）
  * -----------------------------
@@ -53,7 +53,9 @@ function buildSystemPrompt(role: 'admin' | 'user', username: string): string {
 
 ## 当前上下文
 - 当前时间: ${now}
-- 用户: ${username}${role === 'admin' ? '（管理员）' : ''}
+- 用户: ${username}${role === 'admin'
+  ? '（管理员）'
+  : ''}
 
 ## 你的能力
 你可以调用以下工具来完成用户的请求（按需调用，可多次调用）：
@@ -63,7 +65,9 @@ function buildSystemPrompt(role: 'admin' | 'user', username: string): string {
 4. **管理挂单**: manage_pending_transactions — 列出/撤销待处理交易
 5. **管理自选**: manage_watchlist — 添加/移除关注基金
 6. **市场行情**: get_market_index — 查询大盘指数（A股/港股/美股/期货等）
-6. **AI设置**: manage_ai_settings — 查看或修改自动交易模式/策略提示词${role === 'admin' ? '\n7. **板块字典**: manage_sectors — 管理板块字典（管理员）\n8. **用户管理**: admin_manage_users — 管理系统用户（管理员）' : ''}
+6. **AI设置**: manage_ai_settings — 查看或修改自动交易模式/策略提示词${role === 'admin'
+  ? '\n7. **板块字典**: manage_sectors — 管理板块字典（管理员）\n8. **用户管理**: admin_manage_users — 管理系统用户（管理员）'
+  : ''}
 
 ## 行为准则（必须遵守）
 - **主动使用工具**: 当用户问及持仓、行情、基金信息时，先调用对应工具获取真实数据，再回答；不要凭空捏造数据。
@@ -79,13 +83,13 @@ function buildSystemPrompt(role: 'admin' | 'user', username: string): string {
 /**
  * 运行 Chat Agent。
  *
- * @param event  H3 事件（用于 OpenAI SDK 内部 useEvent 解析）
+ * @param event  当前请求事件 (Nitro v3 RequestEvent)
  * @param history  已落库的历史消息（role/content/tool_calls/tool_call_id），按时间正序
  * @param userMessage  本轮用户输入
  * @param emit  事件回调（token/tool_call/tool_result/done/error）
  */
 export async function runChatAgent(
-  event: H3Event,
+  event: RequestEvent,
   history: ChatCompletionMessageParam[],
   userMessage: string,
   emit: EmitFn,
@@ -96,7 +100,7 @@ export async function runChatAgent(
     emit({ type: 'error', message: msg })
     return { content: msg, toolCalls: [] }
   }
-  const config = useRuntimeConfig(event)
+  const config = useRuntimeConfig()
 
   if (!config.openRouterApiKey) {
     const msg = '系统未配置 OpenRouter API Key，AI 对话不可用。'
@@ -132,7 +136,9 @@ export async function runChatAgent(
       const stream = await openai.chat.completions.create({
         model: 'deepseek-v4.1-flash-1017',
         messages,
-        tools: tools.length > 0 ? tools : undefined,
+        tools: tools.length > 0
+          ? tools
+          : undefined,
         temperature: 0.4,
         stream: true,
       })
@@ -184,10 +190,20 @@ export async function runChatAgent(
     const toolResults = await Promise.all(
       turnToolCalls.map(async (tc) => {
         const args = parseToolArguments(tc.arguments)
-        emit({ type: 'tool_call', toolCallId: tc.id, name: tc.name, arguments: args })
+        emit({
+          type: 'tool_call',
+          toolCallId: tc.id,
+          name: tc.name,
+          arguments: args,
+        })
 
         const result = await executeTool(tc.name, args)
-        emit({ type: 'tool_result', toolCallId: tc.id, text: result.text, isError: result.isError })
+        emit({
+          type: 'tool_result',
+          toolCallId: tc.id,
+          text: result.text,
+          isError: result.isError,
+        })
 
         allToolCalls.push({ id: tc.id, name: tc.name, arguments: args })
 

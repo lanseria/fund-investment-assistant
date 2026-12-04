@@ -23,7 +23,9 @@ export const useAuthStore = defineStore('auth', () => {
 
     isLoadingUser.value = true
     try {
-      const headers = import.meta.server ? useRequestHeaders(['cookie']) : undefined
+      const headers = import.meta.server
+        ? useRequestHeaders(['cookie'])
+        : undefined
       user.value = await apiFetch<UserPayload>('/api/auth/me', { headers })
     }
     catch (e: any) {
@@ -53,7 +55,14 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, isAuthenticated, isAdmin, login, fetchUser, logout }
+  return {
+    user,
+    isAuthenticated,
+    isAdmin,
+    login,
+    fetchUser,
+    logout,
+  }
 })
 
 if (import.meta.hot)

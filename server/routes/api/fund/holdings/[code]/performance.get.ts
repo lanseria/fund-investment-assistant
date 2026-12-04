@@ -1,12 +1,13 @@
 import { format, parseISO, subMonths, subYears } from 'date-fns'
 import { and, asc, desc, eq, lte } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { navHistory } from '~~/server/database/schemas'
 import { useDb } from '~~/server/utils/db'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const code = getRouterParam(event, 'code')
   if (!code) {
-    throw createError({ status: 400, statusText: 'Fund code is required' })
+    throw new HTTPError({ status: 400, statusText: 'Fund code is required' })
   }
 
   const db = useDb()
@@ -14,7 +15,9 @@ export default defineEventHandler(async (event) => {
   // 1. 获取最新的一条净值记录
   const latestRecord = await db.query.navHistory.findFirst({
     where: eq(navHistory.code, code),
-    orderBy: [desc(navHistory.navDate)],
+    orderBy: [
+      desc(navHistory.navDate),
+    ],
   })
 
   if (!latestRecord) {
@@ -38,7 +41,9 @@ export default defineEventHandler(async (event) => {
 
   // 2. 循环查询各个时间点的历史净值
   for (const range of ranges) {
-    const shifted = range.unit === 'year' ? subYears(latestDate, range.amount) : subMonths(latestDate, range.amount)
+    const shifted = range.unit === 'year'
+      ? subYears(latestDate, range.amount)
+      : subMonths(latestDate, range.amount)
     const targetDate = format(shifted, 'yyyy-MM-dd')
 
     // 查找 <= targetDate 的最近一条记录
@@ -47,7 +52,9 @@ export default defineEventHandler(async (event) => {
         eq(navHistory.code, code),
         lte(navHistory.navDate, targetDate),
       ),
-      orderBy: [desc(navHistory.navDate)],
+      orderBy: [
+        desc(navHistory.navDate),
+      ],
     })
 
     if (pastRecord && Number(pastRecord.nav) > 0) {
@@ -63,7 +70,9 @@ export default defineEventHandler(async (event) => {
   // 3. 特殊处理 "all" (成立以来)
   const earliestRecord = await db.query.navHistory.findFirst({
     where: eq(navHistory.code, code),
-    orderBy: [asc(navHistory.navDate)], // 最早的日期
+    orderBy: [
+      asc(navHistory.navDate),
+    ], // 最早的日期
   })
 
   if (earliestRecord && Number(earliestRecord.nav) > 0) {

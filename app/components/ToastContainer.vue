@@ -22,7 +22,7 @@ const typeConfig: Record<string, { icon: string, color: string }> = {
           role="alert"
         >
           <!-- 类型图标 -->
-          <div :class="[typeConfig[toast.type].icon, typeConfig[toast.type].color]" class="text-xl flex-shrink-0" />
+          <div :class="[typeConfig[toast.type]!.icon, typeConfig[toast.type]!.color]" class="text-xl flex-shrink-0" />
 
           <!-- 内容 -->
           <div class="text-sm text-gray-700 flex-1 break-words dark:text-gray-200">

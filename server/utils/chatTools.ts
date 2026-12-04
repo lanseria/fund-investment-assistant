@@ -111,7 +111,7 @@ export function getOpenAITools(role: 'admin' | 'user' = 'user'): ChatCompletionT
 
 /**
  * 执行指定工具：参数校验 → 调 handler → 拍平 MCP 返回结构。
- * handler 内部通过 useEvent() 读取当前请求上下文 (userId 等)。
+ * handler 内部通过 useMcpUserId() (async context) 读取当前请求上下文 (userId 等)。
  */
 export async function executeTool(name: string, args: Record<string, any>): Promise<ToolExecResult> {
   const tool = TOOL_MAP.get(name)
@@ -155,7 +155,12 @@ function normalizeMcpResult(result: any): ToolExecResult {
   }
 
   // 兜底：直接字符串化
-  return { text: typeof result === 'string' ? result : JSON.stringify(result), isError }
+  return {
+    text: typeof result === 'string'
+      ? result
+      : JSON.stringify(result),
+    isError,
+  }
 }
 
 /** 流式 chunk 中 tool_call 的 delta 结构（id/function 均可能为 undefined） */

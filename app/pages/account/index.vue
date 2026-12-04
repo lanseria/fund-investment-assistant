@@ -11,17 +11,54 @@ const { summary } = storeToRefs(holdingStore)
 
 // 快捷入口
 const quickLinks = [
-  { to: '/profit-analysis', label: '收益分析', icon: 'i-carbon-chart-line-data', desc: '查看收益与风险', external: true },
-  { to: '/account/personal-info', label: '个人信息', icon: 'i-carbon-user-avatar', desc: '账户与 AI 设置' },
-  { to: '/', label: '我的持仓', icon: 'i-carbon-portfolio', desc: '管理基金组合', external: true },
+  {
+    to: '/profit-analysis',
+    label: '收益分析',
+    icon: 'i-carbon-chart-line-data',
+    desc: '查看收益与风险',
+    external: true,
+  },
+  {
+    to: '/account/personal-info',
+    label: '个人信息',
+    icon: 'i-carbon-user-avatar',
+    desc: '账户与 AI 设置',
+  },
+  {
+    to: '/',
+    label: '我的持仓',
+    icon: 'i-carbon-portfolio',
+    desc: '管理基金组合',
+    external: true,
+  },
 ]
 
 // 管理员快捷入口（仅 admin 可见）
 const adminLinks = [
-  { to: '/account/users', label: '用户管理', icon: 'i-carbon-group-account', desc: '管理所有用户' },
-  { to: '/account/funds', label: '基金管理', icon: 'i-carbon-currency', desc: '管理基金库' },
-  { to: '/account/dictionaries', label: '字典管理', icon: 'i-carbon-book', desc: '配置字典数据' },
-  { to: '/account/holidays', label: '节假日管理', icon: 'i-carbon-calendar', desc: '导入每年法定节假日' },
+  {
+    to: '/account/users',
+    label: '用户管理',
+    icon: 'i-carbon-group-account',
+    desc: '管理所有用户',
+  },
+  {
+    to: '/account/funds',
+    label: '基金管理',
+    icon: 'i-carbon-currency',
+    desc: '管理基金库',
+  },
+  {
+    to: '/account/dictionaries',
+    label: '字典管理',
+    icon: 'i-carbon-book',
+    desc: '配置字典数据',
+  },
+  {
+    to: '/account/holidays',
+    label: '节假日管理',
+    icon: 'i-carbon-calendar',
+    desc: '导入每年法定节假日',
+  },
 ]
 </script>
 

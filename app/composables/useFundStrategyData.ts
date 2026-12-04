@@ -4,12 +4,42 @@ import { subtractByUnit } from '~/utils/date'
 
 /** 图表区间筛选选项（单位与 utils/date 的 subtractByUnit 对齐） */
 export const FUND_DATE_FILTERS = [
-  { label: '近1个月', value: '1m', amount: 1, unit: 'month' },
-  { label: '近3个月', value: '3m', amount: 3, unit: 'months' },
-  { label: '近6个月', value: '6m', amount: 6, unit: 'months' },
-  { label: '近1年', value: '1y', amount: 1, unit: 'year' },
-  { label: '近2年', value: '2y', amount: 2, unit: 'years' },
-  { label: '近5年', value: '5y', amount: 5, unit: 'years' },
+  {
+    label: '近1个月',
+    value: '1m',
+    amount: 1,
+    unit: 'month',
+  },
+  {
+    label: '近3个月',
+    value: '3m',
+    amount: 3,
+    unit: 'months',
+  },
+  {
+    label: '近6个月',
+    value: '6m',
+    amount: 6,
+    unit: 'months',
+  },
+  {
+    label: '近1年',
+    value: '1y',
+    amount: 1,
+    unit: 'year',
+  },
+  {
+    label: '近2年',
+    value: '2y',
+    amount: 2,
+    unit: 'years',
+  },
+  {
+    label: '近5年',
+    value: '5y',
+    amount: 5,
+    unit: 'years',
+  },
   { label: '全部', value: 'all' },
 ]
 
@@ -30,7 +60,9 @@ export function useFundStrategyData(code: string, targetUserId: number | null) {
         apiFetch(`/api/fund/holdings/${code}/history`, {
           params: {
             ma: [5, 10, 20, 120],
-            ...(targetUserId ? { userId: targetUserId } : {}),
+            ...(targetUserId
+              ? { userId: targetUserId }
+              : {}),
           },
         }),
         fetchPerformance(),
@@ -108,7 +140,9 @@ export function useFundStrategyData(code: string, targetUserId: number | null) {
     const val = performance.value?.[key]
     if (val === null || val === undefined)
       return '--'
-    return `${val > 0 ? '+' : ''}${val.toFixed(2)}%`
+    return `${val > 0
+      ? '+'
+      : ''}${val.toFixed(2)}%`
   }
 
   function getPerformanceClass(key: string) {

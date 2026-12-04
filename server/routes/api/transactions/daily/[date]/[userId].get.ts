@@ -1,16 +1,17 @@
 import { and, desc, eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { funds, fundTransactions, users } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   getUserFromEvent(event) // 验证登录状态
 
   const dateStr = getRouterParam(event, 'date')
   const userIdStr = getRouterParam(event, 'userId')
 
   if (!dateStr || !userIdStr) {
-    throw createError({ status: 400, statusText: 'Missing date or userId' })
+    throw new HTTPError({ status: 400, statusText: 'Missing date or userId' })
   }
 
   const userId = Number(userIdStr)
@@ -18,11 +19,17 @@ export default defineEventHandler(async (event) => {
 
   const user = await db.query.users.findFirst({
     where: eq(users.id, userId),
-    columns: { id: true, username: true, aiMode: true, aiSystemPrompt: true, aiOperating: true },
+    columns: {
+      id: true,
+      username: true,
+      aiMode: true,
+      aiSystemPrompt: true,
+      aiOperating: true,
+    },
   })
 
   if (!user)
-    throw createError({ status: 404, statusText: 'User not found' })
+    throw new HTTPError({ status: 404, statusText: 'User not found' })
 
   const txs = await db.select({
     id: fundTransactions.id,

@@ -24,7 +24,9 @@ const emit = defineEmits([
 
 // 切换关注度逻辑
 function toggleAttention() {
-  const nextLevel = props.holding.attentionLevel >= 3 ? 1 : props.holding.attentionLevel + 1
+  const nextLevel = props.holding.attentionLevel >= 3
+    ? 1
+    : props.holding.attentionLevel + 1
   emit('update-attention', props.holding.code, nextLevel)
 }
 
@@ -64,7 +66,9 @@ function getTransactionTooltip(tx: any) {
   else if ((tx.type === 'sell' || tx.type === 'convert_out') && tx.shares)
     detailStr = `份额: ${Number(tx.shares).toFixed(2)}`
 
-  const navStr = tx.nav ? ` (净值: ${Number(tx.nav).toFixed(4)})` : ''
+  const navStr = tx.nav
+    ? ` (净值: ${Number(tx.nav).toFixed(4)})`
+    : ''
   return `${dateStr} ${typeStr}\n${detailStr}${navStr}`
 }
 
@@ -82,7 +86,9 @@ const MAIN_ACTIONS = ['抢筹', '建仓', '洗盘', '出货']
 // base 标签位：若为板块主力行为则返回该行为，否则返回 null（回退到基础走势信号展示）
 const baseMainAction = computed<string | null>(() => {
   const v = props.holding.signals?.base
-  return v && MAIN_ACTIONS.includes(v) ? v : null
+  return v && MAIN_ACTIONS.includes(v)
+    ? v
+    : null
 })
 
 // 昨日净值相对前一交易日的趋势 (红涨绿跌,持平灰):供净值对括号内的趋势 icon

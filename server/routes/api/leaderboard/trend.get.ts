@@ -1,4 +1,5 @@
 import { and, asc, eq, ne, sql } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { fundTransactions, users } from '~~/server/database/schemas'
 import { useDb } from '~~/server/utils/db'
 import { buildNavMap, simulateProfitHistory } from '~~/server/utils/profitHistory'
@@ -21,7 +22,7 @@ interface TrendUser {
  * 排行榜收益走势：批量计算所有用户的逐日累计收益曲线
  * @query aiOnly 仅统计 AI 账号 (aiMode != 'off')，与排行榜筛选保持一致
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const query = getQuery(event)
   const aiOnly = query.aiOnly === 'true' || query.aiOnly === '1'
   const db = useDb()
@@ -43,7 +44,9 @@ export default defineEventHandler(async (event) => {
       .innerJoin(users, sql`${fundTransactions.userId} = ${users.id}`)
       .where(and(
         eq(fundTransactions.status, 'confirmed'),
-        aiOnly ? ne(users.aiMode, 'off') : undefined,
+        aiOnly
+          ? ne(users.aiMode, 'off')
+          : undefined,
       ))
       .orderBy(asc(fundTransactions.orderDate))
 
@@ -51,7 +54,9 @@ export default defineEventHandler(async (event) => {
       return []
 
     // 2. 净值查找表全用户共享（从最早一笔交易日期开始）
-    const fundCodes = [...new Set(allTxs.map(t => t.fundCode))]
+    const fundCodes = [
+      ...new Set(allTxs.map(t => t.fundCode)),
+    ]
     const navMap = await buildNavMap(fundCodes, allTxs[0]!.orderDate)
 
     // 3. 按用户分组后逐日回测（组内保持日期升序）
@@ -74,14 +79,19 @@ export default defineEventHandler(async (event) => {
         totalProfit: p.totalProfit,
         totalProfitRate: p.totalProfitRate,
       }))
-      result.push({ id: userId, username: info.username, aiMode: info.aiMode, history })
+      result.push({
+        id: userId,
+        username: info.username,
+        aiMode: info.aiMode,
+        history,
+      })
     }
 
     return result
   }
   catch (error) {
     console.error('获取排行榜收益走势时出错:', error)
-    throw createError({
+    throw new HTTPError({
       status: 500,
       statusText: '获取收益走势失败。',
     })

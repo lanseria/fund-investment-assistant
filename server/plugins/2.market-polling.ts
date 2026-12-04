@@ -1,7 +1,9 @@
+import { definePlugin } from 'nitro'
+
 // server/plugins/2.market-polling.ts
 import { startMarketPolling } from '~~/server/utils/market'
 
-export default defineNitroPlugin(() => {
+export default definePlugin(() => {
   // 跟随调度器总开关：开发模式下默认不启动 60s 市场轮询，避免本地 dev 频繁请求外部接口
   const { disableScheduler } = useRuntimeConfig()
   if (disableScheduler) {

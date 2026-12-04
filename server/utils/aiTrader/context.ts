@@ -49,16 +49,22 @@ export async function buildAiContext(fullHoldingsData: any[]) {
       ? {
           costPrice: h.costPrice,
           holdingAmount: h.holdingAmount,
-          profitRate: h.holdingProfitRate ? `${h.holdingProfitRate.toFixed(2)}%` : '0%',
+          profitRate: h.holdingProfitRate
+            ? `${h.holdingProfitRate.toFixed(2)}%`
+            : '0%',
           totalShares: h.shares,
           availableShares: calcAvailableShares(h),
         }
       : {}),
-    percentageChange: h.percentageChange ? `${h.percentageChange.toFixed(2)}%` : '0%',
+    percentageChange: h.percentageChange
+      ? `${h.percentageChange.toFixed(2)}%`
+      : '0%',
     signals: h.signals,
     bias20: h.bias20,
     // 基金的全局操作策略(所有用户共享)，是决策的强参考：与信号冲突时应优先尊重策略
-    ...(h.operationStrategy ? { operationStrategy: h.operationStrategy } : {}),
+    ...(h.operationStrategy
+      ? { operationStrategy: h.operationStrategy }
+      : {}),
     recentTransactions: h.recentTransactions?.slice(0, 3).map((t: any) => ({
       type: t.type,
       date: t.date,

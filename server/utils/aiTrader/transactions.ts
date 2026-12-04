@@ -24,7 +24,9 @@ export function enforceConvertPairs(actions: TradeDecision[]): TradeDecision[] {
       let targetIdx = action.relatedIndex ?? null
       if (targetIdx === null || targetIdx < 0 || targetIdx >= result.length
         || result[targetIdx]!.action !== 'convert_out') {
-        targetIdx = unmatchedOuts.length > 0 ? unmatchedOuts.shift()! : null
+        targetIdx = unmatchedOuts.length > 0
+          ? unmatchedOuts.shift()!
+          : null
       }
       else {
         // 从未配对列表中移除被引用的索引（保持其余项仍可回填）
@@ -105,7 +107,13 @@ export function buildTransactionRows(
         console.warn(`[AI Trader] 剔除无效 buy: ${decision.fundCode}(缺少有效金额)`)
         continue
       }
-      rows.push({ ...base, type: 'buy', orderAmount: String(decision.amount), orderShares: null, pairIndex: null })
+      rows.push({
+        ...base,
+        type: 'buy',
+        orderAmount: String(decision.amount),
+        orderShares: null,
+        pairIndex: null,
+      })
       rowIndexOf.set(i, rows.length - 1)
     }
     else if (decision.action === 'sell' || decision.action === 'convert_out') {
@@ -113,20 +121,36 @@ export function buildTransactionRows(
         console.warn(`[AI Trader] 剔除无效 ${decision.action}: ${decision.fundCode}(缺少有效份额)`)
         continue
       }
-      rows.push({ ...base, type: decision.action, orderAmount: null, orderShares: String(decision.shares), pairIndex: null })
+      rows.push({
+        ...base,
+        type: decision.action,
+        orderAmount: null,
+        orderShares: String(decision.shares),
+        pairIndex: null,
+      })
       rowIndexOf.set(i, rows.length - 1)
     }
     else {
       // convert_in:必须指向同批中更早(已处理)、未被剔除且类型为 convert_out 的决策
       const outDecisionIdx = decision.relatedIndex
-      const outDecision = outDecisionIdx != null ? decisions[outDecisionIdx] : undefined
-      const outRowIdx = outDecisionIdx != null ? rowIndexOf.get(outDecisionIdx) : undefined
+      const outDecision = outDecisionIdx != null
+        ? decisions[outDecisionIdx]
+        : undefined
+      const outRowIdx = outDecisionIdx != null
+        ? rowIndexOf.get(outDecisionIdx)
+        : undefined
 
       if (outDecision?.action !== 'convert_out' || outRowIdx === undefined) {
         console.warn(`[AI Trader] 剔除孤立 convert_in: ${decision.fundCode}(对应的 convert_out 缺失或已被剔除)`)
         continue
       }
-      rows.push({ ...base, type: 'convert_in', orderAmount: null, orderShares: null, pairIndex: outRowIdx })
+      rows.push({
+        ...base,
+        type: 'convert_in',
+        orderAmount: null,
+        orderShares: null,
+        pairIndex: outRowIdx,
+      })
       rowIndexOf.set(i, rows.length - 1)
     }
   }

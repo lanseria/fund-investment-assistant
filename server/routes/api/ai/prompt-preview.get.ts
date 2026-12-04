@@ -1,22 +1,24 @@
 // server/routes/api/ai/prompt-preview.get.ts
 import { eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { users } from '~~/server/database/schemas'
+import { generateAiPrompt } from '~~/server/utils/aiTrader/prompt'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
 import { getUserHoldingsAndSummary } from '~~/server/utils/holdingAnalysis'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const currentUser = getUserFromEvent(event)
   const query = getQuery(event)
   const targetUserId = Number(query.userId)
 
   if (!targetUserId) {
-    throw createError({ status: 400, statusText: 'Missing userId' })
+    throw new HTTPError({ status: 400, statusText: 'Missing userId' })
   }
 
   // 权限校验：Admin 可以查看任何人，普通用户只能查看自己
   if (currentUser.role !== 'admin' && currentUser.id !== targetUserId) {
-    throw createError({ status: 403, statusText: 'Forbidden' })
+    throw new HTTPError({ status: 403, statusText: 'Forbidden' })
   }
 
   const db = useDb()
@@ -25,7 +27,7 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!targetUser) {
-    throw createError({ status: 404, statusText: 'User not found' })
+    throw new HTTPError({ status: 404, statusText: 'User not found' })
   }
 
   // 1. 获取持仓数据
@@ -43,6 +45,6 @@ export default defineEventHandler(async (event) => {
     return { prompt: fullPromptLog }
   }
   catch (e: any) {
-    throw createError({ status: 500, statusText: e.message })
+    throw new HTTPError({ status: 500, statusText: e.message })
   }
 })

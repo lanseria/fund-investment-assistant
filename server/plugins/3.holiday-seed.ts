@@ -4,7 +4,9 @@
 // 此处的种子数据不参与任何兜底逻辑;之后各年数据由管理员导入。
 /* eslint-disable no-console */
 import { count } from 'drizzle-orm'
+import { definePlugin } from 'nitro'
 import { marketHolidays } from '~~/server/database/schemas'
+
 import { useDb } from '~~/server/utils/db'
 
 /** 2026 年国务院公布的休市安排 (仅用于首次部署种子) */
@@ -18,10 +20,12 @@ const HOLIDAYS_2026_SEED = [
   { name: '国庆节', startDate: '2026-10-01', endDate: '2026-10-07' },
 ]
 
-export default defineNitroPlugin(async () => {
+export default definePlugin(async () => {
   try {
     const db = useDb()
-    const [{ value: existing = 0 } = { value: 0 }] = await db.select({ value: count() }).from(marketHolidays)
+    const [{ value: existing = 0 } = { value: 0 }] = await db.select({
+      value: count(),
+    }).from(marketHolidays)
     if (existing > 0)
       return
 

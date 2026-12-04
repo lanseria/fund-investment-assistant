@@ -116,17 +116,27 @@ export function calculatePenaltyFee(
     let rate: number
     if (useTiers) {
       const matched = matchRateForHoldingDays(rateTiers, diffDays)
-      rate = matched !== null ? matched / 100 : 0
+      rate = matched !== null
+        ? matched / 100
+        : 0
     }
     else {
-      rate = diffDays < 7 ? 0.015 : 0
+      rate = diffDays < 7
+        ? 0.015
+        : 0
     }
 
     if (rate > 0) {
       const partValue = take.multipliedBy(navBn)
       const partFee = partValue.multipliedBy(rate)
       totalPenaltyFee = totalPenaltyFee.plus(partFee)
-      breakdown.push({ date: lot.date, holdingDays: diffDays, shares: take, rate, fee: partFee })
+      breakdown.push({
+        date: lot.date,
+        holdingDays: diffDays,
+        shares: take,
+        rate,
+        fee: partFee,
+      })
     }
 
     sharesToSell = sharesToSell.minus(take)

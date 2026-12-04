@@ -1,6 +1,7 @@
-import type { H3Event } from 'h3'
+import type { RequestEvent } from 'nuxt/schema'
 import { createHash } from 'node:crypto'
 import argon2 from 'argon2'
+import { HTTPError } from 'nitro/h3'
 
 // 定义 User 在 token 中的 payload 类型
 export interface UserPayload {
@@ -51,10 +52,10 @@ export function needsRehash(hashed: string) {
 }
 
 // 从事件上下文中安全地获取用户信息
-export function getUserFromEvent(event: H3Event): UserPayload {
+export function getUserFromEvent(event: RequestEvent): UserPayload {
   const user = event.context.user as UserPayload | undefined
   if (!user) {
-    throw createError({
+    throw new HTTPError({
       status: 401,
       statusText: 'User not found in context. Authentication required.',
     })

@@ -93,7 +93,10 @@ export function simulateProfitHistory(allTxs: SimulateTxRow[], navMap: Record<st
 
     for (const tx of dailyTxs) {
       if (!portfolio.has(tx.fundCode)) {
-        portfolio.set(tx.fundCode, { shares: new BigNumber(0), avgCost: new BigNumber(0) })
+        portfolio.set(tx.fundCode, {
+          shares: new BigNumber(0),
+          avgCost: new BigNumber(0),
+        })
       }
       const position = portfolio.get(tx.fundCode)!
 
@@ -110,7 +113,9 @@ export function simulateProfitHistory(allTxs: SimulateTxRow[], navMap: Record<st
 
         position.shares = newShares
         // 避免除以0
-        position.avgCost = newShares.gt(0) ? newCost.dividedBy(newShares) : new BigNumber(0)
+        position.avgCost = newShares.gt(0)
+          ? newCost.dividedBy(newShares)
+          : new BigNumber(0)
 
         dailyNetInflow = dailyNetInflow.plus(confirmedAmt)
       }
@@ -149,7 +154,9 @@ export function simulateProfitHistory(allTxs: SimulateTxRow[], navMap: Record<st
         // 获取净值：优先用当日，否则用最近已知的
         const navStr = navMap[dateStr]?.[code] || lastKnownNavs[code]
         // 如果连最近已知的都没有（比如刚买入还没出净值），暂用持仓成本价估算，或者 0
-        const currentNav = navStr ? new BigNumber(navStr) : position.avgCost
+        const currentNav = navStr
+          ? new BigNumber(navStr)
+          : position.avgCost
 
         const marketValue = position.shares.multipliedBy(currentNav)
         currentTotalAssets = currentTotalAssets.plus(marketValue)
@@ -187,7 +194,9 @@ export function simulateProfitHistory(allTxs: SimulateTxRow[], navMap: Record<st
     // 公式: 当日盈亏 / (昨日资产 + 今日买入)
     // 精确点: 如果昨日资产为0，分母为今日投入。
     let dayProfitRate = new BigNumber(0)
-    const denominator = lastDayTotalAssets.gt(0) ? lastDayTotalAssets : dailyNetInflow
+    const denominator = lastDayTotalAssets.gt(0)
+      ? lastDayTotalAssets
+      : dailyNetInflow
     if (denominator.gt(0)) {
       dayProfitRate = dayProfit.dividedBy(denominator).multipliedBy(100)
     }
@@ -260,7 +269,9 @@ export function summarizeFundProfit(
       const newCost = oldCost.plus(confirmedAmt)
 
       summary.simulatedShares = newShares.toNumber()
-      summary.simulatedAvgCost = newShares.gt(0) ? newCost.dividedBy(newShares).toNumber() : 0
+      summary.simulatedAvgCost = newShares.gt(0)
+        ? newCost.dividedBy(newShares).toNumber()
+        : 0
     }
     else if (tx.type === 'sell' || tx.type === 'convert_out') {
       // 回测已跟踪的份额按持仓成本计；缺口（无买入记录）按兜底成本价计

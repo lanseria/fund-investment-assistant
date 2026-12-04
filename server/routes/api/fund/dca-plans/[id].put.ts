@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { dcaPlans } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
@@ -6,14 +7,14 @@ import { useDb } from '~~/server/utils/db'
 import { dcaPlanUpdateSchema, validatePlanRules } from '~~/server/utils/dcaPlan'
 import { computeNextExecutionDate } from '~~/shared/dcaPlan'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
   const id = getRouterParam(event, 'id')
 
   if (!id)
-    throw createError({ status: 400, statusText: 'Plan ID is required' })
+    throw new HTTPError({ status: 400, statusText: 'Plan ID is required' })
 
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
 
   try {
     const patch = await dcaPlanUpdateSchema.parseAsync(body)
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
       where: and(eq(dcaPlans.id, Number(id)), eq(dcaPlans.userId, user.id)),
     })
     if (!plan)
-      throw createError({ status: 404, statusText: '未找到该定投计划' })
+      throw new HTTPError({ status: 404, statusText: '未找到该定投计划' })
 
     // 合并后再校验频率/锚点组合 (如周计划改月计划时锚点含义随之变化)
     const frequency = patch.frequency ?? plan.frequency
@@ -34,7 +35,7 @@ export default defineEventHandler(async (event) => {
       : (noAnchor ? null : plan.anchorDay)
     const ruleError = validatePlanRules(frequency, anchorDay)
     if (ruleError)
-      throw createError({ status: 400, statusText: ruleError })
+      throw new HTTPError({ status: 400, statusText: ruleError })
 
     // 频率或扣款日变化时,基于今天重算下次扣款日;仅启停/改金额则保持原日期
     const ruleChanged = frequency !== plan.frequency || anchorDay !== plan.anchorDay
@@ -44,7 +45,9 @@ export default defineEventHandler(async (event) => {
 
     const [record] = await db.update(dcaPlans)
       .set({
-        amount: patch.amount !== undefined ? String(patch.amount) : plan.amount,
+        amount: patch.amount !== undefined
+          ? String(patch.amount)
+          : plan.amount,
         frequency,
         anchorDay,
         enabled: patch.enabled ?? plan.enabled,
@@ -58,7 +61,7 @@ export default defineEventHandler(async (event) => {
   }
   catch (error) {
     if (error instanceof z.ZodError) {
-      throw createError({ status: 400, statusText: error.issues[0]?.message || '输入无效' })
+      throw new HTTPError({ status: 400, statusText: error.issues[0]?.message || '输入无效' })
     }
     throw error
   }

@@ -1,3 +1,4 @@
+import { HTTPError } from 'nitro/h3'
 // server/routes/api/fund/convert.post.ts
 import { z } from 'zod'
 import { fundTransactions } from '~~/server/database/schemas'
@@ -11,15 +12,15 @@ const convertSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
-  const body = await readBody(event)
+  const body = await event.req.json().catch(() => ({}))
 
   try {
     const data = await convertSchema.parseAsync(body)
 
     if (data.fromCode === data.toCode) {
-      throw createError({ status: 400, statusText: '转出和转入基金不能相同' })
+      throw new HTTPError({ status: 400, statusText: '转出和转入基金不能相同' })
     }
 
     const db = useDb()
@@ -54,9 +55,9 @@ export default defineEventHandler(async (event) => {
   }
   catch (error: any) {
     if (error instanceof z.ZodError) {
-      throw createError({ status: 400, statusText: '输入数据格式错误' })
+      throw new HTTPError({ status: 400, statusText: '输入数据格式错误' })
     }
     console.error('转换失败:', error)
-    throw createError({ status: 500, statusText: error.message || '转换提交失败' })
+    throw new HTTPError({ status: 500, statusText: error.message || '转换提交失败' })
   }
 })

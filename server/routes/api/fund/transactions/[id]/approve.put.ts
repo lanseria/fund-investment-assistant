@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
 import { fundTransactions } from '~~/server/database/schemas'
 import { getUserFromEvent } from '~~/server/utils/auth'
 import { useDb } from '~~/server/utils/db'
@@ -7,12 +8,12 @@ import { useDb } from '~~/server/utils/db'
  * 单笔确认 AI 预操作：draft → pending。
  * 权限与 /api/transactions/daily-approve 一致：记录所有者本人或 admin。
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
   const id = getRouterParam(event, 'id')
 
   if (!id) {
-    throw createError({ status: 400, statusText: 'Transaction ID is required' })
+    throw new HTTPError({ status: 400, statusText: 'Transaction ID is required' })
   }
 
   const db = useDb()
@@ -25,11 +26,11 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!tx) {
-    throw createError({ status: 404, statusText: '未找到该预操作（可能已确认或已删除）' })
+    throw new HTTPError({ status: 404, statusText: '未找到该预操作（可能已确认或已删除）' })
   }
 
   if (tx.userId !== user.id && user.role !== 'admin') {
-    throw createError({ status: 403, statusText: '无权操作他人的交易' })
+    throw new HTTPError({ status: 403, statusText: '无权操作他人的交易' })
   }
 
   await db.update(fundTransactions)

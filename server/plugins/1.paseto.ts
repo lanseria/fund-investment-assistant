@@ -1,12 +1,14 @@
 /* eslint-disable no-console */
-import { generateKeys } from 'paseto-ts/v4'
-
 /**
  * 安全初始化PASETO密钥
  * 1. localKey: 用于access token的对称加密 (V4.local)
  * 2. refreshPrivateKey/PublicKey: 用于refresh token的非对称签名 (V4.public)
  */
-export default defineNitroPlugin(async () => {
+import { definePlugin } from 'nitro'
+
+import { generateKeys } from 'paseto-ts/v4'
+
+export default definePlugin(async () => {
   const storage = useStorage('redis')
 
   try {

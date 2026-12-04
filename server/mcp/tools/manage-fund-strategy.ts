@@ -15,16 +15,17 @@ export default defineMcpTool({
   },
   handler: async ({ action, fundCode, operationStrategy }) => {
     // 1. 认证检查
-    const event = useEvent()
-    const userId = event.context.userId
+    const userId = useMcpUserId()
 
     if (!userId) {
       return {
         isError: true,
-        content: [{
-          type: 'text',
-          text: 'Authentication required. Please provide a valid API key.',
-        }],
+        content: [
+          {
+            type: 'text',
+            text: 'Authentication required. Please provide a valid API key.',
+          },
+        ],
       }
     }
 
@@ -41,19 +42,28 @@ export default defineMcpTool({
         if (!fund) {
           return {
             isError: true,
-            content: [{ type: 'text', text: `基金 ${fundCode} 不存在，请先通过 manage_watchlist (action=add) 添加关注。` }],
+            content: [
+              { type: 'text', text: `基金 ${fundCode} 不存在，请先通过 manage_watchlist (action=add) 添加关注。` },
+            ],
           }
         }
 
         return {
-          content: [{
-            type: 'text',
-            text: `${fund.name} (${fund.code}) 的全局操作策略:\n${fund.operationStrategy || '(未设置)'}`,
-          }],
+          content: [
+            {
+              type: 'text',
+              text: `${fund.name} (${fund.code}) 的全局操作策略:\n${fund.operationStrategy || '(未设置)'}`,
+            },
+          ],
         }
       }
       catch (error: any) {
-        return { isError: true, content: [{ type: 'text', text: `查询失败: ${error.message}` }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: `查询失败: ${error.message}` },
+          ],
+        }
       }
     }
 
@@ -62,27 +72,38 @@ export default defineMcpTool({
       if (!operationStrategy || !operationStrategy.trim()) {
         return {
           isError: true,
-          content: [{ type: 'text', text: 'action="set" 时必须提供非空的 operationStrategy 内容。若想清空策略请使用 action="clear"。' }],
+          content: [
+            { type: 'text', text: 'action="set" 时必须提供非空的 operationStrategy 内容。若想清空策略请使用 action="clear"。' },
+          ],
         }
       }
 
       try {
         const updated = await setFundOperationStrategy(fundCode, operationStrategy)
         return {
-          content: [{
-            type: 'text',
-            text: `✅ 已更新基金 ${updated.name} (${updated.code}) 的全局操作策略:\n${updated.operationStrategy}\n注意: 该策略对所有用户共享, AI 分析与自动交易决策时会优先参考。`,
-          }],
+          content: [
+            {
+              type: 'text',
+              text: `✅ 已更新基金 ${updated.name} (${updated.code}) 的全局操作策略:\n${updated.operationStrategy}\n注意: 该策略对所有用户共享, AI 分析与自动交易决策时会优先参考。`,
+            },
+          ],
         }
       }
       catch (error: any) {
         if (error instanceof FundNotFoundError) {
           return {
             isError: true,
-            content: [{ type: 'text', text: `基金 ${fundCode} 不存在，请先通过 manage_watchlist (action=add) 添加关注。` }],
+            content: [
+              { type: 'text', text: `基金 ${fundCode} 不存在，请先通过 manage_watchlist (action=add) 添加关注。` },
+            ],
           }
         }
-        return { isError: true, content: [{ type: 'text', text: `设置失败: ${error.message}` }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: `设置失败: ${error.message}` },
+          ],
+        }
       }
     }
 
@@ -91,23 +112,37 @@ export default defineMcpTool({
       try {
         const updated = await setFundOperationStrategy(fundCode, null)
         return {
-          content: [{
-            type: 'text',
-            text: `✅ 已清空基金 ${updated.name} (${updated.code}) 的全局操作策略。`,
-          }],
+          content: [
+            {
+              type: 'text',
+              text: `✅ 已清空基金 ${updated.name} (${updated.code}) 的全局操作策略。`,
+            },
+          ],
         }
       }
       catch (error: any) {
         if (error instanceof FundNotFoundError) {
           return {
             isError: true,
-            content: [{ type: 'text', text: `基金 ${fundCode} 不存在，请先通过 manage_watchlist (action=add) 添加关注。` }],
+            content: [
+              { type: 'text', text: `基金 ${fundCode} 不存在，请先通过 manage_watchlist (action=add) 添加关注。` },
+            ],
           }
         }
-        return { isError: true, content: [{ type: 'text', text: `清空失败: ${error.message}` }] }
+        return {
+          isError: true,
+          content: [
+            { type: 'text', text: `清空失败: ${error.message}` },
+          ],
+        }
       }
     }
 
-    return { isError: true, content: [{ type: 'text', text: 'Invalid action.' }] }
+    return {
+      isError: true,
+      content: [
+        { type: 'text', text: 'Invalid action.' },
+      ],
+    }
   },
 })

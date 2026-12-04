@@ -57,11 +57,26 @@ export function buildRsiPanel(opts: {
   const rsiSignalMarks = [
     ...signals.buy.map((p) => {
       const v = rsiAt(p.coord[0])
-      return v === null ? null : { name: '买入', coord: [p.coord[0], v], symbol: 'pin', itemStyle: { color: '#ef4444' } }
+      return v === null
+        ? null
+        : {
+            name: '买入',
+            coord: [p.coord[0], v],
+            symbol: 'pin',
+            itemStyle: { color: '#ef4444' },
+          }
     }),
     ...signals.sell.map((p) => {
       const v = rsiAt(p.coord[0])
-      return v === null ? null : { name: '卖出', coord: [p.coord[0], v], symbol: 'triangle', symbolRotate: 180, itemStyle: { color: '#22c55e' } }
+      return v === null
+        ? null
+        : {
+            name: '卖出',
+            coord: [p.coord[0], v],
+            symbol: 'triangle',
+            symbolRotate: 180,
+            itemStyle: { color: '#22c55e' },
+          }
     }),
   ].filter(Boolean) as { name: string, coord: [string, number], symbol: string, symbolRotate?: number, itemStyle: { color: string } }[]
 
@@ -72,8 +87,13 @@ export function buildRsiPanel(opts: {
       type: 'value',
       min: 0,
       max: 100,
-      axisLine: { show: true, lineStyle: { color: opts.gridColor } },
-      splitLine: { lineStyle: { color: opts.gridColor } },
+      axisLine: {
+        show: true,
+        lineStyle: { color: opts.gridColor },
+      },
+      splitLine: {
+        lineStyle: { color: opts.gridColor },
+      },
       axisLabel: { color: opts.textColor },
     },
     series: [
@@ -87,16 +107,36 @@ export function buildRsiPanel(opts: {
           silent: true,
           symbol: 'none',
           data: [
-            { yAxis: config.rsiUpper, lineStyle: { color: '#f87171', type: 'dashed' }, label: { formatter: `超买: ${config.rsiUpper}`, fontSize: 10 } },
-            { yAxis: config.rsiLower, lineStyle: { color: '#4ade80', type: 'dashed' }, label: { formatter: `超卖: ${config.rsiLower}`, fontSize: 10 } },
+            {
+              yAxis: config.rsiUpper,
+              lineStyle: { color: '#f87171', type: 'dashed' },
+              label: { formatter: `超买: ${config.rsiUpper}`, fontSize: 10 },
+            },
+            {
+              yAxis: config.rsiLower,
+              lineStyle: { color: '#4ade80', type: 'dashed' },
+              label: { formatter: `超卖: ${config.rsiLower}`, fontSize: 10 },
+            },
           ],
         },
         markArea: {
           silent: true,
           itemStyle: { opacity: 0.12 },
           data: [
-            [{ yAxis: config.rsiUpper, itemStyle: { color: '#ef4444' } }, { yAxis: 100 }],
-            [{ yAxis: config.rsiLower, itemStyle: { color: '#22c55e' } }, { yAxis: 0 }],
+            [
+              {
+                yAxis: config.rsiUpper,
+                itemStyle: { color: '#ef4444' },
+              },
+              { yAxis: 100 },
+            ],
+            [
+              {
+                yAxis: config.rsiLower,
+                itemStyle: { color: '#22c55e' },
+              },
+              { yAxis: 0 },
+            ],
           ],
         },
         markPoint: {
@@ -107,7 +147,9 @@ export function buildRsiPanel(opts: {
             color: '#fff',
             fontSize: 10,
             fontWeight: 'bold' as const,
-            formatter: (p: any) => (p.name === '买入' ? 'B' : 'S'),
+            formatter: (p: any) => (p.name === '买入'
+              ? 'B'
+              : 'S'),
           },
         },
       },
@@ -135,8 +177,13 @@ export function buildSectorPanels(opts: {
       height: 10,
       yAxis: {
         type: 'value',
-        axisLine: { show: true, lineStyle: { color: opts.gridColor } },
-        splitLine: { lineStyle: { color: opts.gridColor } },
+        axisLine: {
+          show: true,
+          lineStyle: { color: opts.gridColor },
+        },
+        splitLine: {
+          lineStyle: { color: opts.gridColor },
+        },
         axisLabel: { color: opts.textColor, formatter: '{value}%' },
       },
       series: [
@@ -149,7 +196,12 @@ export function buildSectorPanels(opts: {
           markLine: {
             silent: true,
             symbol: 'none',
-            data: [{ yAxis: 0, lineStyle: { color: opts.gridColor, type: 'dashed' } }],
+            data: [
+              {
+                yAxis: 0,
+                lineStyle: { color: opts.gridColor, type: 'dashed' },
+              },
+            ],
           },
           markPoint: {
             symbol: 'circle',
@@ -170,8 +222,13 @@ export function buildSectorPanels(opts: {
       height: 8,
       yAxis: {
         type: 'value',
-        axisLine: { show: true, lineStyle: { color: opts.gridColor } },
-        splitLine: { lineStyle: { color: opts.gridColor } },
+        axisLine: {
+          show: true,
+          lineStyle: { color: opts.gridColor },
+        },
+        splitLine: {
+          lineStyle: { color: opts.gridColor },
+        },
         axisLabel: { color: opts.textColor },
       },
       series: [

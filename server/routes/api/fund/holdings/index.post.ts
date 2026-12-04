@@ -1,3 +1,4 @@
+import { HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { getUserFromEvent } from '~~/server/utils/auth'
 
@@ -14,10 +15,10 @@ const holdingCreateSchema = z.object({
   path: ['shares'],
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const user = getUserFromEvent(event)
   try {
-    const body = await readBody(event)
+    const body = await event.req.json().catch(() => ({}))
     const data = await holdingCreateSchema.parseAsync(body)
     const { operationStrategy, ...holdingData } = data
     const newHolding = await addHolding({ ...holdingData, userId: user.id })
@@ -28,12 +29,12 @@ export default defineEventHandler(async (event) => {
   }
   catch (error) {
     if (error instanceof HoldingExistsError)
-      throw createError({ status: 409, statusText: error.message })
+      throw new HTTPError({ status: 409, statusText: error.message })
 
     if (error instanceof z.ZodError)
-      throw createError({ status: 400, statusText: '输入数据无效。' })
+      throw new HTTPError({ status: 400, statusText: '输入数据无效。' })
 
     console.error('添加持仓时发生错误:', error)
-    throw createError({ status: 500, statusText: '服务器内部错误' })
+    throw new HTTPError({ status: 500, statusText: '服务器内部错误' })
   }
 })

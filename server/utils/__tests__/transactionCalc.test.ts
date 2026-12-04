@@ -30,7 +30,7 @@ describe('buildFifoLots', () => {
       [{ shares: 100 }], // 卖出 100,正好消耗完第一批
     )
     expect(lots).toHaveLength(1)
-    expect(lots[0].date).toBe('2026-01-10')
+    expect(lots[0]!.date).toBe('2026-01-10')
     expect(lotShares(lots)).toEqual([200])
   })
 
@@ -191,10 +191,10 @@ describe('calculatePenaltyFee - 真实费率阶梯', () => {
     expect(penaltyFee.toNumber()).toBeCloseTo(2.0, 4)
     // breakdown 只含计费批次(0%档不计入)
     expect(breakdown).toHaveLength(2)
-    expect(breakdown[0].holdingDays).toBe(17)
-    expect(breakdown[0].rate).toBeCloseTo(0.005, 6)
-    expect(breakdown[1].holdingDays).toBe(3)
-    expect(breakdown[1].rate).toBeCloseTo(0.015, 6)
+    expect(breakdown[0]!.holdingDays).toBe(17)
+    expect(breakdown[0]!.rate).toBeCloseTo(0.005, 6)
+    expect(breakdown[1]!.holdingDays).toBe(3)
+    expect(breakdown[1]!.rate).toBeCloseTo(0.015, 6)
   })
 
   it('阶梯场景5: 恰好持有7天,落入0.5%档(边界)', () => {
