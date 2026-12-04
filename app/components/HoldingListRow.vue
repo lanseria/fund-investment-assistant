@@ -173,6 +173,7 @@ function hideProfitDetail() {
   <tr
     class="border-b transition-colors dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-800/50"
     :class="holding.holdingAmount === null ? 'bg-slate-50/50 dark:bg-gray-900/30' : ''"
+    :data-fund-code="holding.code"
   >
     <!-- 1. 基金名称与信号 -->
     <td

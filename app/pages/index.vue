@@ -256,6 +256,22 @@ async function handleUpdateAttention(code: string, newLevel: number) {
     await refresh() // 失败则回滚视图状态
   }
 }
+
+// --- 从"今日操作"卡片定位基金行 ---
+const { locateFund } = useFundLocator()
+
+/**
+ * 滚动到持仓列表中对应基金并高亮。
+ * 基金被当前筛选条件隐藏时，先清除筛选再重新定位。
+ */
+function handleLocateFund(code: string) {
+  if (locateFund(code))
+    return
+  if (hasActiveFilters.value && holdings.value.some(h => h.code === code)) {
+    resetFilters()
+    nextTick(() => locateFund(code))
+  }
+}
 </script>
 
 <template>
@@ -315,7 +331,7 @@ async function handleUpdateAttention(code: string, newLevel: number) {
       <PortfolioSummaryCard :summary="summary" :sse-status="sseStatus" />
 
       <!-- 插入今日操作组件 -->
-      <TodayTransactionsCard v-if="authStore.user" ref="todayTxsRef" :user-id="authStore.user.id" class="mb-8" />
+      <TodayTransactionsCard v-if="authStore.user" ref="todayTxsRef" :user-id="authStore.user.id" class="mb-8" @locate="handleLocateFund" />
 
       <div v-if="isDataLoading" class="card flex h-64 items-center justify-center">
         <div i-carbon-circle-dash class="text-4xl text-primary animate-spin" />

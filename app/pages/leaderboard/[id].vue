@@ -49,6 +49,9 @@ const displayData = computed(() => {
   }
   return data
 })
+
+// --- 从"今日操作"卡片点击基金 → 定位到下方持仓列表并高亮 ---
+const { locateFund } = useFundLocator()
 </script>
 
 <template>
@@ -85,7 +88,7 @@ const displayData = computed(() => {
     <div v-else-if="userData" class="space-y-6">
       <PortfolioSummaryCard :summary="userData.summary" sse-status="CLOSED" />
 
-      <TodayTransactionsCard :user-id="userId" />
+      <TodayTransactionsCard :user-id="userId" @locate="locateFund" />
 
       <!-- 列表数据渲染 -->
       <HoldingList
