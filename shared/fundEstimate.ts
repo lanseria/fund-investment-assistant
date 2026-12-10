@@ -104,7 +104,11 @@ function parseHoldingRows(block: string): TopHoldingRow[] {
  * 把基金跟踪的指数代码转换为东方财富行情接口的 secid。
  *
  * 前缀按交易所/编制方区分(实测):399 开头为深市指数(0.)、000 开头为上证系列(1.)、
- * 931/950 开头的中证指数与 H 开头的港/中证指数为 2.
+ * 980 开头的国证指数走深市行情(0.)、931/950 开头的中证指数与 H 开头的港/中证指数为 2.
+ *
+ * 注意 980xxx 是国证(巨潮)系列,东财 secid 用 `0.`;若按 9 开头统一归到 `2.`,
+ * 接口会返回 `data:null`(2026-12 实测 980017 国证芯片),导致 ETF 联接基金
+ * 一直无法按跟踪指数自算估值。
  *
  * @returns 无法识别的代码(如黄金 AU9999、港股 HSTECH 简写)返回 null,
  *          调用方回退到重仓股/金价路径
@@ -112,6 +116,8 @@ function parseHoldingRows(block: string): TopHoldingRow[] {
 export function resolveIndexSecid(indexCode: string): string | null {
   const code = indexCode.trim().toUpperCase()
   if (code.startsWith('399') && /^\d{6}$/.test(code))
+    return `0.${code}`
+  if (/^98\d{4}$/.test(code))
     return `0.${code}`
   if (code.startsWith('000') && /^\d{6}$/.test(code))
     return `1.${code}`

@@ -124,6 +124,8 @@ describe('resolveIndexSecid', () => {
     expect(resolveIndexSecid('000685')).toBe('1.000685') // 上证:科创芯片
     expect(resolveIndexSecid('931719')).toBe('2.931719') // 中证:电池主题
     expect(resolveIndexSecid('950125')).toBe('2.950125') // 中证:科创半导体材料设备
+    // 回归:980 开头为国证指数,东财走深市 0.;曾统一归 2. 导致 data:null
+    expect(resolveIndexSecid('980017')).toBe('0.980017') // 国证:国证芯片
   })
 
   it('无法识别的代码返回 null(黄金/港股简称等)', () => {

@@ -81,8 +81,12 @@ export function extractStockHoldings(holdings: PowercloudStockHolding[] | null |
  *
  * 新报告期数据整体覆盖旧数据(事务内先删后插,天然处理重仓股调出前十的情况)。
  *
- * - 基金无股票持仓(纯债/货币/联接基金)或上游确认无数据: 清空该基金已有行,返回 synced=0
+ * - 基金无股票持仓(纯债/货币/联接基金)且上游给出明确报告期: 清空该基金已有行,返回 synced=0
  * - 两个数据源都不可用: 抛出错误,由调用方决定降级策略(不用空数据覆盖已有持仓)
+ * - F10 返回无报告期的空壳且库中已有持仓: 视为抓取失败并抛错,保留旧数据。
+ *   上游限流与「基金确无股票持仓」都表现为 `content:""` 空壳,无法从响应本身区分,
+ *   若按确无持仓处理,一次瞬时限流就会清掉可用持仓,使依赖重仓股自算的基金
+ *   (如不在官方估值列表的主动基金)长期失去估值(2026-12 019144 实测)。
  *
  * @returns { synced, reportDate, source } synced 为写入条数,reportDate 为报告期,
  *          source 为实际生效的数据源(none 表示该基金确无股票持仓)
@@ -106,7 +110,15 @@ export async function syncFundStockHoldings(
   if (f10 === null)
     throw new Error(`基金 ${code} 重仓股数据源不可用(powercloud 与 F10 均失败)`)
 
-  if (f10.holdings.length === 0 || !f10.reportDate) {
+  // 无报告期的空壳既可能来自上游限流,也可能是该基金确无股票持仓。
+  // 库中已有持仓时不能据此清空,按抓取失败处理(保留旧数据,下次同步再试)。
+  if (!f10.reportDate) {
+    if (await hasFundHoldings(code))
+      throw new Error(`基金 ${code} F10 返回空壳(无报告期),保留库中已有重仓股`)
+    return { synced: 0, reportDate: null, source: 'none' }
+  }
+
+  if (f10.holdings.length === 0) {
     await dbDeleteFundHoldings(code)
     return { synced: 0, reportDate: f10.reportDate, source: 'none' }
   }
@@ -147,6 +159,15 @@ async function trySyncFromPowercloud(code: string): Promise<{ synced: number, re
 
   await dbReplaceFundHoldings(code, stocks.map(s => ({ ...s, reportDate })))
   return { synced: stocks.length, reportDate }
+}
+
+/** 库中是否已有该基金的重仓股行(用于区分空壳响应的两种含义) */
+async function hasFundHoldings(code: string): Promise<boolean> {
+  const db = useDb()
+  const row = await db.query.fundStockHoldings.findFirst({
+    where: eq(fundStockHoldings.fundCode, code),
+  })
+  return row !== undefined
 }
 
 /** 事务内清空该基金的重仓股行 */
