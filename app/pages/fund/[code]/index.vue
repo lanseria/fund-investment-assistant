@@ -1,8 +1,10 @@
 <!-- eslint-disable no-alert -->
 <script setup lang="ts">
 import type { Hs300PenetrationDailySeries, Hs300PenetrationResponse } from '~~/shared/hs300Penetration'
+import type { EstimatePoint } from '~/types/chart'
 import type { FundStockHoldingsSummary } from '~/types/holding'
 import type { SectorCapitalHistoryResponse } from '~/types/sector'
+import { format, isSameDay } from 'date-fns'
 import TransactionDetailModal from '~/components/fund/TransactionDetailModal.vue'
 import GenericStrategyChart from '~/components/strategy-charts/GenericStrategyChart.vue'
 import PullbackStrategyPanel from '~/components/strategy/PullbackStrategyPanel.vue'
@@ -34,6 +36,40 @@ const { data: fundDetail, pending: fundDetailPending, error: fundDetailError, re
     default: () => null,
   },
 )
+
+/**
+ * 当日盘中估值点：官方净值未出时，「基础走势」图以虚线从最后净值点延伸到该估值点。
+ * 优先取持仓列表(SSE 实时推送，从列表进入详情页时已在内存中，零等待)；
+ * 直接打开详情页时用详情接口兜底。仅当日估值才延伸，避免凌晨把昨日估值误画成今日点。
+ */
+const latestEstimate = computed<EstimatePoint | undefined>(() => {
+  // 两个来源可能一新一旧(列表常驻内存 / 详情刚请求)，取更新时间较新的那个，避免旧值挡住新值
+  const candidates = [currentHolding.value, fundDetail.value].filter(
+    (s): s is { todayEstimateNav: number, todayEstimateUpdateTime: string, percentageChange: number | null } =>
+      s?.todayEstimateNav != null && s?.todayEstimateUpdateTime != null,
+  )
+  if (candidates.length === 0)
+    return undefined
+
+  const source = candidates.reduce((latest, current) =>
+    new Date(current.todayEstimateUpdateTime) > new Date(latest.todayEstimateUpdateTime)
+      ? current
+      : latest,
+  )
+
+  const navNum = Number(source.todayEstimateNav)
+  if (!Number.isFinite(navNum) || !isSameDay(source.todayEstimateUpdateTime, new Date()))
+    return undefined
+
+  const rate = source.percentageChange
+  return {
+    date: format(source.todayEstimateUpdateTime, 'yyyy-MM-dd'),
+    nav: navNum,
+    growthRate: rate == null
+      ? null
+      : Number(rate),
+  }
+})
 
 // 板块主力行为回顾：仅当基金设置了项目板块时请求，懒加载不阻塞路由切换
 const fundSector = computed(() => fundDetail.value?.sector ?? null)
@@ -270,6 +306,7 @@ async function handleRunStrategies() {
         :title="chartTitle"
         :sector-history="mergedSectorHistory"
         :rsi-data="rsiData ?? undefined"
+        :estimate="latestEstimate"
         :penetration-daily="penetrationDaily ?? undefined"
         :cost-price="currentHolding?.costPrice ?? null"
         :data-zoom-start="dataZoomStart"

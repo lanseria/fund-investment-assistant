@@ -87,6 +87,29 @@ export async function getBatchLatest2Navs(codes: string[]) {
 }
 
 /**
+ * 为按日期升序的净值序列原地附加 maN 字段（滚动窗口求和，复杂度 O(n)）。
+ * 旧实现逐点 slice + reduce 是 O(n×ma)：3860 条历史 × 四条均线时约 60 万次
+ * BigNumber 运算，占满「基础走势」接口耗时；滚动窗口保持同样的 BigNumber 精度，
+ * 运算量降到约 3 万次。
+ */
+export function attachMovingAverages<T extends { nav: BigNumber }>(data: T[], maOptions: number[]): T[] {
+  for (const ma of maOptions) {
+    if (ma <= 0 || data.length < ma)
+      continue
+
+    let sum = new BigNumber(0)
+    for (let i = 0; i < data.length; i++) {
+      sum = sum.plus(data[i]!.nav)
+      if (i >= ma)
+        sum = sum.minus(data[i - ma]!.nav)
+      if (i >= ma - 1)
+        (data[i] as any)[`ma${ma}`] = Number(sum.dividedBy(ma).toFixed(4))
+    }
+  }
+  return data
+}
+
+/**
  * 获取历史和MA
  */
 export async function getHistoryWithMA(code: string, startDate?: string, endDate?: string, maOptions: number[] = []) {
@@ -112,19 +135,7 @@ export async function getHistoryWithMA(code: string, startDate?: string, endDate
     nav: new BigNumber(r.nav),
   })).reverse()
 
-  for (const ma of maOptions) {
-    if (ma > 0 && data.length >= ma) {
-      for (let i = ma - 1; i < data.length; i++) {
-        const window = data.slice(i - ma + 1, i + 1)
-        const sum = window.reduce(
-          (acc, val) => acc.plus(val.nav),
-          new BigNumber(0),
-        )
-        const movingAverage = sum.dividedBy(ma)
-        ;(data[i] as any)[`ma${ma}`] = Number(movingAverage.toNumber().toFixed(4))
-      }
-    }
-  }
+  attachMovingAverages(data, maOptions)
 
   return data.map(point => ({
     ...point,

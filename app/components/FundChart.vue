@@ -87,6 +87,23 @@ const chartOption = computed<EChartsOption>(() => {
     ? { ...props.estimate, date: estimateDate }
     : null
 
+  // 估值延伸段配色：红涨绿跌(A 股口径)。上游未给涨跌幅时用最后净值点反推，
+  // 保证末端空心圆点/虚线/百分比标签始终有颜色和数值。
+  const lastHistoryNav = lastHistoryDate
+    ? fundByDate.get(lastHistoryDate)?.nav ?? null
+    : null
+  const estimateGrowthRate = estimatePoint
+    ? (estimatePoint.growthRate
+      ?? (lastHistoryNav != null && lastHistoryNav > 0
+        ? ((estimatePoint.nav - lastHistoryNav) / lastHistoryNav) * 100
+        : null))
+    : null
+  const estimateColor = estimateGrowthRate == null
+    ? '#5070dd' // 无涨跌幅信息时沿用净值线配色
+    : (estimateGrowthRate >= 0
+        ? STRENGTH_COLOR_POS
+        : STRENGTH_COLOR_NEG)
+
   // --- 统一时间轴：基金日期 ∪ 板块日期 ∪ RSI 日期 ∪ 估值日期（yyyy-MM-dd 字符串排序即等价于时间排序） ---
   const fundDates = props.history.map(p => p.date)
   const sectorDates = hasSector.value
@@ -252,18 +269,29 @@ const chartOption = computed<EChartsOption>(() => {
       data: navData,
       showSymbol: false,
       z: 3,
-      // 净值线末端的当日估值延伸段：虚线、继承净值线配色，末端标注估值数字
+      // 净值线末端的当日估值延伸段：红涨绿跌虚线，末端标注「估值(涨跌幅)」，
+      // 并在末端画一个同色空心圆点，让盘中估值点更醒目
       ...(estimatePoint
         ? {
             markLine: {
               silent: true,
               symbol: 'none',
-              lineStyle: { type: 'dashed', width: 2 },
+              lineStyle: { type: 'dashed', width: 2.5, color: estimateColor },
               label: {
                 show: true,
                 position: 'end',
-                formatter: () => estimatePoint.nav.toFixed(4),
+                distance: 6,
+                formatter: () => {
+                  const change = estimateGrowthRate == null
+                    ? ''
+                    : ` (${estimateGrowthRate > 0
+                      ? '+'
+                      : ''}${estimateGrowthRate.toFixed(2)}%)`
+                  return `${estimatePoint.nav.toFixed(4)}${change}`
+                },
+                color: estimateColor,
                 fontSize: 11,
+                fontWeight: 'bold',
               },
               data: [
                 [
@@ -284,6 +312,24 @@ const chartOption = computed<EChartsOption>(() => {
           ...mapSignalsToMarkPoints(props.signals, '买入', isDark),
           ...mapSignalsToMarkPoints(props.signals, '卖出', isDark),
           ...mapTransactionsToMarkPoints(props.transactions, props.history),
+          // 盘中估值末端空心圆点：只描边不填充，颜色与涨跌方向一致
+          ...(estimatePoint
+            ? [
+                {
+                  name: '盘中估值',
+                  coord: [estimatePoint.date, estimatePoint.nav],
+                  symbol: 'circle',
+                  symbolSize: 12,
+                  itemStyle: {
+                    color: 'transparent',
+                    borderColor: estimateColor,
+                    borderWidth: 2,
+                  },
+                  label: { show: false },
+                  tooltip: { show: false },
+                },
+              ]
+            : []),
         ],
         tooltip: {
           formatter: (params: any) => {
