@@ -1,6 +1,6 @@
-<!-- eslint-disable no-alert -->
 <script setup lang="ts">
 import { appName } from '~/constants'
+import { getErrorMessage } from '~/utils/api'
 
 const route = useRoute<'daily-ops-date-userId'>()
 
@@ -17,13 +17,19 @@ const { data, pending, error, refresh } = await useAsyncData(
 )
 
 const toast = useToast()
+const { confirm } = useConfirm()
 const authStore = useAuthStore()
 const isApproving = ref(false)
 const hasDraft = computed(() => data.value?.txs.some(t => t.status === 'draft') ?? false)
 
 async function handleApproveAllDraft() {
-  if (!confirm('确认将当前所有的 [预操作] 转为 [待处理] 状态吗？'))
+  if (!(await confirm({
+    title: '批准预操作',
+    message: '确认将当前所有的 [预操作] 转为 [待处理] 状态吗？',
+    confirmLabel: '全部转为待处理',
+  }))) {
     return
+  }
   isApproving.value = true
   try {
     await apiFetch('/api/transactions/daily-approve', {
@@ -34,7 +40,7 @@ async function handleApproveAllDraft() {
     refresh()
   }
   catch (e: any) {
-    toast.error(`操作失败: ${e.message}`)
+    toast.error(`操作失败: ${getErrorMessage(e)}`)
   }
   finally {
     isApproving.value = false
@@ -45,24 +51,20 @@ const isStrategyModalOpen = ref(false)
 </script>
 
 <template>
-  <div class="mx-auto p-4 max-w-330 lg:p-8 sm:p-6">
-    <header class="mb-8">
-      <div class="text-sm text-gray-500 mb-4 inline-flex gap-2 cursor-pointer transition-colors items-center hover:text-primary-hover" @click="$router.back()">
-        <div class="i-carbon-arrow-left" />
-        返回每日操作
-      </div>
-      <h1 class="text-2xl font-bold flex gap-3 items-center sm:text-3xl">
-        操作详情
-        <span class="text-base text-gray-500 font-mono font-normal">({{ dateStr }})</span>
-      </h1>
-    </header>
+  <PageShell width="wide">
+    <PageHeader
+      title="操作详情"
+      :description="dateStr"
+      back-to="/daily-ops"
+      back-label="返回每日操作"
+    />
 
     <div v-if="pending" class="py-20 flex justify-center">
       <div class="i-carbon-circle-dash text-4xl text-primary animate-spin" />
     </div>
-    <div v-else-if="error" class="text-red-500 py-20 text-center card">
+    <div v-else-if="error" class="text-red-500 py-20 text-center card" role="alert">
       <div class="i-carbon-warning-alt text-5xl mx-auto mb-4" />
-      <p>加载失败: {{ error.message }}</p>
+      <p>加载失败: {{ getErrorMessage(error) }}</p>
     </div>
     <div v-else-if="data" class="space-y-6">
       <div class="p-6 card bg-white flex gap-4 items-center dark:bg-gray-800">
@@ -85,7 +87,7 @@ const isStrategyModalOpen = ref(false)
             </span>
             <button
               v-if="data.user.aiSystemPrompt"
-              class="icon-btn text-gray-400 transition-colors dark:text-gray-500 hover:text-primary dark:hover:text-primary"
+              class="text-gray-400 icon-btn transition-colors dark:text-gray-500 hover:text-primary dark:hover:text-primary"
               title="查看操作策略"
               @click="isStrategyModalOpen = true"
             >
@@ -141,5 +143,5 @@ const isStrategyModalOpen = ref(false)
         </button>
       </div>
     </Modal>
-  </div>
+  </PageShell>
 </template>

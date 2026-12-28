@@ -12,8 +12,16 @@ export default defineNuxtRouteMiddleware(async (to) => {
     await authStore.fetchUser()
   }
 
-  // 2. 拉取后再次检查，如果仍然未认证，说明 Session 无效或已过期，跳转登录
+  // 2. 拉取后再次检查：只有确认未登录才跳登录页；网络/服务异常不误判为未登录
   if (!authStore.isAuthenticated) {
+    if (authStore.authError) {
+      return abortNavigation(createError({
+        statusCode: 503,
+        statusText: '服务暂时不可用',
+        message: '无法验证登录状态，请检查网络或服务状态后刷新页面重试。',
+        fatal: true,
+      }))
+    }
     return navigateTo('/login', { replace: true })
   }
 })

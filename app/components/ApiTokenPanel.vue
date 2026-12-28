@@ -1,20 +1,31 @@
-<!-- eslint-disable no-alert -->
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core'
-import { apiFetch } from '~/utils/api'
+import { apiFetch, getErrorMessage } from '~/utils/api'
 
 const { copy, copied } = useClipboard({ legacy: true })
+const toast = useToast()
+const { confirm } = useConfirm()
 const generatedToken = ref<string | null>(null)
 const isGenerating = ref(false)
 
 async function generateToken() {
   if (generatedToken.value) {
-    if (!confirm('重新生成将导致旧 Token 立即失效，且当前未保存的 Token 将丢失。确定继续吗？'))
+    if (!(await confirm({
+      title: '重新生成 API Token',
+      message: '重新生成将导致旧 Token 立即失效，且当前未保存的 Token 将丢失。确定继续吗？',
+      confirmLabel: '重新生成',
+    }))) {
       return
+    }
   }
   else {
-    if (!confirm('确定要生成新的 API Token 吗？旧的 Token (如果有) 将失效。'))
+    if (!(await confirm({
+      title: '生成 API Token',
+      message: '确定要生成新的 API Token 吗？旧的 Token (如果有) 将失效。',
+      confirmLabel: '生成',
+    }))) {
       return
+    }
   }
 
   isGenerating.value = true
@@ -23,7 +34,7 @@ async function generateToken() {
     generatedToken.value = res.token
   }
   catch (e: any) {
-    alert(`生成失败: ${e.data?.statusMessage || e.message}`)
+    toast.error(`生成失败: ${getErrorMessage(e)}`)
   }
   finally {
     isGenerating.value = false

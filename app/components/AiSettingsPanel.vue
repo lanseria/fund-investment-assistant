@@ -1,4 +1,3 @@
-<!-- eslint-disable no-alert -->
 <script setup lang="ts">
 const props = withDefaults(defineProps<{
   aiMode: 'auto' | 'draft' | 'off'
@@ -79,9 +78,16 @@ const DEFAULT_PROMPT_TEMPLATE = `#### 1. Role & Profile
   ]
 }`
 
-function copyDefaultPrompt() {
-  if (localPrompt.value && !confirm('当前编辑框已有内容，确定要覆盖为默认模板吗？'))
+const { confirm } = useConfirm()
+
+async function copyDefaultPrompt() {
+  if (localPrompt.value && !(await confirm({
+    title: '覆盖提示词',
+    message: '当前编辑框已有内容，确定要覆盖为默认模板吗？',
+    confirmLabel: '覆盖',
+  }))) {
     return
+  }
   localPrompt.value = DEFAULT_PROMPT_TEMPLATE
 }
 

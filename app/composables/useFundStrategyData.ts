@@ -51,7 +51,8 @@ export const FUND_DATE_FILTERS = [
 export function useFundStrategyData(code: string, targetUserId: number | null) {
   // 策略图表数据(基础走势/区间涨跌)：懒加载不阻塞路由切换，图表区在数据到达前显示整卡加载态
   const { data, pending, error, refresh } = useAsyncData(
-    `fund-all-strategies-structured-${code}`,
+    // key 必须包含目标用户, 否则查看他人基金时会命中当前登录用户的缓存
+    `fund-all-strategies-structured-${code}-${targetUserId ?? 'me'}`,
     async () => {
       // 获取区间涨跌幅数据
       const fetchPerformance = () => apiFetch<Record<string, number | null>>(`/api/fund/holdings/${code}/performance`)

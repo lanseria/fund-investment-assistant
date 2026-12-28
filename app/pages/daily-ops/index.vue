@@ -1,5 +1,4 @@
 <!-- app/pages/daily-ops.vue -->
-<!-- eslint-disable no-alert -->
 <script setup lang="ts">
 import type { AiModel } from '~~/shared/ai-models'
 import { useClipboard } from '@vueuse/core'
@@ -7,6 +6,7 @@ import { format } from 'date-fns'
 import { AI_MODELS } from '~~/shared/ai-models'
 import CalendarWidget from '~/components/CalendarWidget.vue'
 import { appName } from '~/constants'
+import { getErrorMessage } from '~/utils/api'
 import { formatCurrency } from '~/utils/format'
 
 useHead({
@@ -14,6 +14,8 @@ useHead({
 })
 
 const authStore = useAuthStore() // 获取当前用户信息用于权限控制
+const toast = useToast()
+const { confirm } = useConfirm()
 // --- 状态管理 ---
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd')) // 当前选中的日期
 
@@ -63,10 +65,10 @@ async function handleCopyPrompt(userId: number, username: string) {
     // 复制到剪贴板
     const { copy } = useClipboard({ legacy: true })
     await copy(res.prompt)
-    alert(`用户 ${username} 的 Prompt (实时生成) 已复制到剪贴板！`)
+    toast.success(`用户 ${username} 的 Prompt (实时生成) 已复制到剪贴板`)
   }
   catch (e: any) {
-    alert(`获取 Prompt 失败: ${e.data?.statusMessage || '未知错误'}`)
+    toast.error(`获取 Prompt 失败: ${getErrorMessage(e, '未知错误')}`)
   }
   finally {
     isLogLoading.value = false
@@ -118,7 +120,7 @@ async function handleImportJsonSubmit() {
   }
   catch (e) {
     console.error(e)
-    alert('JSON 格式错误，请检查。需为包含 decisions 数组的对象或直接为数组。')
+    toast.error('JSON 格式错误，请检查。需为包含 decisions 数组的对象或直接为数组。')
     return
   }
 
@@ -132,12 +134,12 @@ async function handleImportJsonSubmit() {
         decisions,
       },
     })
-    alert('批量修正成功！')
+    toast.success('批量修正成功')
     isImportModalOpen.value = false
     refresh() // 刷新列表
   }
   catch (e: any) {
-    alert(`提交失败: ${e.data?.statusMessage || e.message}`)
+    toast.error(`提交失败: ${getErrorMessage(e)}`)
   }
   finally {
     isImporting.value = false
@@ -163,7 +165,7 @@ async function handleAiFixSubmit() {
     refresh()
   }
   catch (e: any) {
-    alert(`AI 修正提交失败: ${e.data?.statusMessage || e.message}`)
+    toast.error(`AI 修正提交失败: ${getErrorMessage(e)}`)
   }
   finally {
     isAiFixSubmitting.value = false
@@ -176,8 +178,14 @@ const hasPendingTransactions = computed(() => {
 })
 
 async function handleClearPending() {
-  if (!confirm(`确定要清空 ${selectedDate.value} 所有 [草稿和待处理] 的交易记录吗？\n此操作不可恢复。`))
+  if (!(await confirm({
+    title: '清空待处理记录',
+    message: `确定要清空 ${selectedDate.value} 所有 [草稿和待处理] 的交易记录吗？`,
+    impacts: ['此操作不可恢复'],
+    confirmLabel: '清空记录',
+  }))) {
     return
+  }
 
   isClearing.value = true
   try {
@@ -185,11 +193,11 @@ async function handleClearPending() {
       method: 'DELETE',
       params: { date: selectedDate.value },
     })
-    alert(`清理完成，共移除 ${res.count} 条待处理记录。`)
+    toast.success(`清理完成，共移除 ${res.count} 条待处理记录`)
     refresh() // 刷新列表
   }
   catch (e: any) {
-    alert(`操作失败: ${e.message}`)
+    toast.error(`操作失败: ${getErrorMessage(e)}`)
   }
   finally {
     isClearing.value = false
@@ -197,37 +205,40 @@ async function handleClearPending() {
 }
 
 async function handleApproveDraft(userId: number, username: string) {
-  if (!confirm(`确认将用户 [${username}] 今日所有的[预操作] 批准为 [待处理] 状态吗？\n转为待处理后系统将在定时任务结算时正式执行。`))
+  if (!(await confirm({
+    title: '批准预操作',
+    message: `确认将用户 [${username}] 今日所有的[预操作] 批准为 [待处理] 状态吗？`,
+    impacts: ['转为待处理后系统将在定时任务结算时正式执行'],
+    confirmLabel: '全部批准',
+  }))) {
     return
+  }
 
   try {
     await apiFetch('/api/transactions/daily-approve', {
       method: 'PUT',
       body: { userId, date: selectedDate.value },
     })
-    alert('预操作已全部确认并转为待处理！')
+    toast.success('预操作已全部确认并转为待处理')
     refresh()
   }
   catch (e: any) {
-    alert(`操作失败: ${e.message}`)
+    toast.error(`操作失败: ${getErrorMessage(e)}`)
   }
 }
 </script>
 
 <template>
-  <div class="mx-auto p-4 max-w-7xl lg:p-8 sm:p-6">
-    <header class="mb-8 flex gap-4 items-start justify-between">
-      <div>
-        <h1 class="text-2xl font-bold sm:text-3xl">
-          每日操作
-        </h1>
-        <p class="text-gray-500 mt-1 dark:text-gray-400">
-          查看全站用户的每日基金交易动态
-        </p>
-      </div>
-      <!-- 定时任务说明（交易生成 / 结算时间） -->
-      <ScheduledTasksInfo scope="dailyOps" />
-    </header>
+  <PageShell width="wide">
+    <PageHeader
+      title="每日操作"
+      description="查看全站用户的每日基金交易动态"
+    >
+      <template #actions>
+        <!-- 定时任务说明（交易生成 / 结算时间） -->
+        <ScheduledTasksInfo scope="dailyOps" />
+      </template>
+    </PageHeader>
 
     <div class="flex flex-col gap-8 items-start md:flex-row">
       <!-- 左侧：日历使用组件 -->
@@ -289,7 +300,7 @@ async function handleApproveDraft(userId: number, username: string) {
                       </span>
                       <button
                         v-if="group.user.aiSystemPrompt"
-                        class="icon-btn text-gray-400 transition-colors dark:text-gray-500 hover:text-primary dark:hover:text-primary"
+                        class="text-gray-400 icon-btn transition-colors dark:text-gray-500 hover:text-primary dark:hover:text-primary"
                         title="查看操作策略"
                         @click.stop="openStrategyModal(group.user)"
                       >
@@ -469,5 +480,5 @@ async function handleApproveDraft(userId: number, username: string) {
         </div>
       </Modal>
     </div>
-  </div>
+  </PageShell>
 </template>

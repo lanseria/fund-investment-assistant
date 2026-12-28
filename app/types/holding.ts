@@ -98,6 +98,14 @@ export interface HoldingSummary {
   yesterdayProfit: number
   /** 昨日收益率 (%,昨日收益合计 / 前一净值基准市值) */
   yesterdayProfitRate: number
+  /** 当前持仓累计持有收益合计 (持有收益 = 持有市值 - 持有成本, 按最新确认净值; 正数=盈利, 负数=亏损) */
+  totalHoldingProfit: number
+  /** 历史累计亏损 (正数=亏损, 负数=盈利; 由用户录入累计亏损时按"累计亏损 + 当前持仓持有收益"反推的锚点) */
+  historicalLoss: number
+  /** 当前持仓亏损 (正数=亏损, 负数=盈利; = -totalHoldingProfit) */
+  currentLoss: number
+  /** 累计亏损 = 历史累计亏损 + 当前持仓亏损 (随持仓持有收益变化动态合成) */
+  cumulativeLoss: number
 }
 
 /**

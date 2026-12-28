@@ -1,9 +1,9 @@
-<!-- eslint-disable no-alert -->
 <script setup lang="ts">
 import type { Holding } from '~/types/holding'
 import DashboardHeader from '~/components/dashboard/Header.vue'
 import DashboardHoldingFilterDialog from '~/components/dashboard/HoldingFilterDialog.vue'
 import { appName } from '~/constants'
+import { getErrorMessage } from '~/utils/api'
 
 useHead({
   title: `持仓列表 - ${appName}`,
@@ -11,12 +11,14 @@ useHead({
 
 const authStore = useAuthStore()
 const holdingStore = useHoldingStore()
+const toast = useToast()
+const { confirm } = useConfirm()
 const { holdings, summary, sseStatus, isRefreshing } = storeToRefs(holdingStore)
 
 const todayTxsRef = ref<any>(null)
 
 // 数据获取
-const { data: portfolioData, pending: isDataLoading, refresh: _refreshHoldings } = await useAsyncData(
+const { data: portfolioData, pending: isDataLoading, error: portfolioError, refresh: _refreshHoldings } = await useAsyncData(
   'holdings',
   () => holdingStore.fetchHoldings(),
   { server: true },
@@ -53,76 +55,23 @@ const editingHolding = ref<Holding | null>(null)
 const modalTitle = computed(() => editingHolding.value ? '编辑基金' : '添加新基金')
 const isHoldingSubmitting = ref(false)
 
-// 交易模态框状态
-const isTradeModalOpen = ref(false)
-const isConvertModalOpen = ref(false)
-const isTradeSubmitting = ref(false)
-const isConvertSubmitting = ref(false)
-const tradeTarget = ref<Holding | null>(null)
-const tradeType = ref<'buy' | 'sell'>('buy')
-const availableShares = ref(0)
-const tradeTargetTransactions = ref<any[]>([])
+// 交易/转换模态框编排（与基金详情页共用）
+const {
+  isTradeModalOpen,
+  isConvertModalOpen,
+  isTradeSubmitting,
+  isConvertSubmitting,
+  tradeTarget,
+  tradeType,
+  availableShares,
+  tradeTargetTransactions,
+  openTradeModal,
+  handleConvertSubmit,
+  handleTradeSubmit,
+} = useTradeModals({ onSuccess: refresh })
 
 // 定投计划模态框
 const isDcaModalOpen = ref(false)
-
-// 辅助函数
-function calculateAvailableShares(holding: Holding) {
-  const currentShares = holding.shares || 0
-  if (!holding.pendingTransactions)
-    return currentShares
-  const frozenShares = holding.pendingTransactions
-    .filter(t => t.type === 'sell' || t.type === 'convert_out')
-    .reduce((sum, t) => sum + (Number(t.orderShares) || 0), 0)
-  return Math.max(0, currentShares - frozenShares)
-}
-
-function openTradeModal(holding: Holding, type: 'buy' | 'sell' | 'convert') {
-  tradeTarget.value = holding
-  availableShares.value = calculateAvailableShares(holding)
-  tradeTargetTransactions.value = holding.recentTransactions || []
-
-  if (type === 'convert') {
-    isConvertModalOpen.value = true
-  }
-  else {
-    tradeType.value = type
-    isTradeModalOpen.value = true
-  }
-}
-
-// 处理转换提交
-async function handleConvertSubmit(payload: any) {
-  isConvertSubmitting.value = true
-  try {
-    await holdingStore.submitConversion(payload)
-    isConvertModalOpen.value = false
-    alert('转换申请已提交！\n将在卖出确认后自动处理买入。')
-    refresh()
-  }
-  catch (e) {
-    console.error(e)
-  }
-  finally {
-    isConvertSubmitting.value = false
-  }
-}
-
-async function handleTradeSubmit(payload: any) {
-  isTradeSubmitting.value = true
-  try {
-    await holdingStore.submitTrade(payload)
-    isTradeModalOpen.value = false
-    alert('交易请求已记录！将在下一交易日净值更新后生效。')
-    refresh()
-  }
-  catch (e) {
-    console.error(e)
-  }
-  finally {
-    isTradeSubmitting.value = false
-  }
-}
 
 async function handleDeleteTransaction(tx: any) {
   const typeText = tx.type === 'buy'
@@ -131,13 +80,19 @@ async function handleDeleteTransaction(tx: any) {
   const amountText = tx.type === 'buy'
     ? `金额 ${tx.orderAmount}元`
     : `份额 ${tx.orderShares}份`
-  if (confirm(`确认撤销这笔交易申请吗？\n\n${typeText} - ${amountText}\n申请日期: ${tx.orderDate}`)) {
-    try {
-      await holdingStore.deleteTransaction(tx.id)
-    }
-    catch (e) {
-      console.error(e)
-    }
+  if (!(await confirm({
+    title: '撤销交易申请',
+    message: `确认撤销这笔交易申请吗？${typeText} - ${amountText}`,
+    impacts: [`申请日期: ${tx.orderDate}`],
+    confirmLabel: '撤销申请',
+  }))) {
+    return
+  }
+  try {
+    await holdingStore.deleteTransaction(tx.id)
+  }
+  catch (e) {
+    console.error(e)
   }
 }
 
@@ -166,7 +121,7 @@ async function handleSubmit(formData: any) {
   }
   catch (error) {
     console.error(error)
-    alert('操作失败，请查看控制台获取更多信息。')
+    toast.error(`操作失败: ${getErrorMessage(error)}`)
   }
   finally {
     isHoldingSubmitting.value = false
@@ -174,26 +129,38 @@ async function handleSubmit(formData: any) {
 }
 
 async function handleDelete(holding: Holding) {
-  if (confirm(`确定要删除基金 ${holding.name} (${holding.code}) 吗？`)) {
-    try {
-      await holdingStore.deleteHolding(holding.code)
-    }
-    catch (error) {
-      console.error(error)
-      alert('删除失败！')
-    }
+  if (!(await confirm({
+    title: '删除基金',
+    message: `确定要删除基金 ${holding.name} (${holding.code}) 吗？`,
+    impacts: ['该基金的持仓/关注与后续操作将从列表移除'],
+    confirmLabel: '删除基金',
+  }))) {
+    return
+  }
+  try {
+    await holdingStore.deleteHolding(holding.code)
+  }
+  catch (error) {
+    console.error(error)
+    toast.error(`删除失败: ${getErrorMessage(error)}`)
   }
 }
 
 async function handleClearPosition(holding: Holding) {
-  if (confirm(`确定要清仓基金 ${holding.name} (${holding.code}) 吗？\n此操作会保留该基金为"仅关注"状态。`)) {
-    try {
-      await holdingStore.clearHoldingPosition(holding.code)
-    }
-    catch (error) {
-      console.error(error)
-      alert('清仓失败！')
-    }
+  if (!(await confirm({
+    title: '清仓基金',
+    message: `确定要清仓基金 ${holding.name} (${holding.code}) 吗？`,
+    impacts: ['清仓后会保留该基金为“仅关注”状态'],
+    confirmLabel: '清仓',
+  }))) {
+    return
+  }
+  try {
+    await holdingStore.clearHoldingPosition(holding.code)
+  }
+  catch (error) {
+    console.error(error)
+    toast.error(`清仓失败: ${getErrorMessage(error)}`)
   }
 }
 
@@ -215,11 +182,11 @@ async function handleCopyInfo() {
   try {
     const contextData = await apiFetch('/api/user/context-data')
     await copy(JSON.stringify(contextData, null, 2))
-    alert('持仓及市场信息（AI标准格式）已复制到剪贴板！')
+    toast.success('持仓及市场信息（AI标准格式）已复制到剪贴板')
   }
   catch (e) {
     console.error('复制失败', e)
-    alert('获取数据或复制失败，请重试')
+    toast.error('获取数据或复制失败，请重试')
   }
 }
 
@@ -229,11 +196,11 @@ async function handleImportSubmit({ file, overwrite }: { file: File, overwrite: 
     const result = await holdingStore.importHoldings(file, overwrite)
     isImportModalOpen.value = false
     if (result)
-      alert(`导入完成！成功: ${result.imported}, 跳过: ${result.skipped}`)
+      toast.success(`导入完成！成功: ${result.imported}, 跳过: ${result.skipped}`)
   }
   catch (error) {
     console.error(error)
-    alert('导入失败，请查看控制台获取更多信息。')
+    toast.error('导入失败，请稍后重试')
   }
   finally {
     isImportSubmitting.value = false
@@ -336,6 +303,19 @@ function handleLocateFund(code: string) {
       <div v-if="isDataLoading" class="card flex h-64 items-center justify-center">
         <div i-carbon-circle-dash class="text-4xl text-primary animate-spin" />
       </div>
+      <div v-else-if="portfolioError" class="py-16 text-center card flex flex-col gap-3 items-center" role="alert">
+        <div i-carbon-warning-alt class="text-4xl text-red-400" />
+        <p class="font-medium">
+          加载持仓失败
+        </p>
+        <p class="text-sm text-gray-500 max-w-md dark:text-gray-400">
+          {{ getErrorMessage(portfolioError) }}
+        </p>
+        <button type="button" class="btn btn-secondary" @click="refresh">
+          <div i-carbon-renew aria-hidden="true" />
+          重试
+        </button>
+      </div>
       <div v-else-if="holdings.length === 0" class="text-gray-500 py-20 text-center card">
         <div i-carbon-search class="text-5xl mx-auto mb-4" />
         <p>暂无持仓数据，请先添加基金。</p>
@@ -417,17 +397,8 @@ function handleLocateFund(code: string) {
 </template>
 
 <style scoped>
-/* --- 页面级排版：中文友好的系统无衬线栈；数字全局等宽（tabular），金融表格对齐 --- */
+/* --- 页面级排版：字体继承全站 font-sans(DM Sans)；数字全局等宽（tabular），金融表格对齐 --- */
 .page-root {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    'PingFang SC',
-    'Hiragino Sans GB',
-    'Microsoft YaHei',
-    'Noto Sans CJK SC',
-    sans-serif;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }

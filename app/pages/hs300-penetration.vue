@@ -59,6 +59,7 @@ const rangeOptions = [
 type RangeKey = typeof rangeOptions[number]['key']
 
 const activeRange = ref<RangeKey>('all')
+const rangeSegments = rangeOptions.map(o => ({ label: o.label, value: o.key }))
 
 const activeRangeYears = computed(
   () => rangeOptions.find(option => option.key === activeRange.value)?.years ?? 0,
@@ -99,6 +100,10 @@ const chartMode = ref<ChartMode>('daily')
 const effectiveMode = computed<ChartMode>(() => hasDaily.value
   ? chartMode.value
   : 'quarter')
+const chartModeSegments = computed(() => [
+  { label: '日频（估算）', value: 'daily' as ChartMode, disabled: !hasDaily.value },
+  { label: '季度（官方）', value: 'quarter' as ChartMode },
+])
 
 const dailyZoomStart = computed(
   () => computeDailyZoomStart(daily.value?.dates ?? [], activeRangeYears.value),
@@ -160,249 +165,205 @@ const updatedAtText = computed(() => {
 </script>
 
 <template>
-  <div class="p-4 lg:p-8 sm:p-6">
-    <header class="mb-6 flex flex-wrap gap-3 items-start justify-between">
-      <div>
-        <h1 class="text-2xl font-bold sm:text-3xl">
-          沪深300基金占比
-        </h1>
-        <p class="text-gray-500 mt-1 dark:text-gray-400">
-          头部沪深300指数基金规模占沪深300流通市值的比例（日频估算 / 官方季报双口径）
-        </p>
-      </div>
-      <button
-        class="icon-btn p-2"
-        title="刷新数据"
-        :class="{ 'animate-spin': pending || isRefreshing }"
-        :disabled="pending || isRefreshing"
-        @click="handleRefresh"
-      >
-        <div i-carbon-renew />
-      </button>
-    </header>
-
-    <!-- 加载态 -->
-    <div v-if="pending && !data" class="card flex h-64 items-center justify-center">
-      <div i-carbon-circle-dash class="text-3xl text-primary animate-spin" />
-    </div>
-
-    <!-- 错误态 -->
-    <EmptyState
-      v-else-if="error"
-      icon="i-carbon-warning-alt"
-      message="加载失败"
-      :description="error.message"
+  <PageShell width="wide">
+    <PageHeader
+      title="沪深300基金占比"
+      description="头部沪深300指数基金规模占沪深300流通市值的比例（日频估算 / 官方季报双口径）"
     >
-      <button class="btn" :disabled="isRefreshing" @click="handleRefresh">
-        重试
-      </button>
-    </EmptyState>
+      <template #actions>
+        <button
+          class="p-2 icon-btn"
+          title="刷新数据"
+          aria-label="刷新数据"
+          :class="{ 'animate-spin': pending || isRefreshing }"
+          :disabled="pending || isRefreshing"
+          @click="handleRefresh"
+        >
+          <div i-carbon-renew aria-hidden="true" />
+        </button>
+      </template>
+    </PageHeader>
 
-    <!-- 空数据 -->
-    <EmptyState
-      v-else-if="!data || data.series.length === 0"
-      icon="i-carbon-chart-line"
-      message="暂无数据"
-      description="暂未获取到沪深300指数基金的季报规模数据，请稍后刷新重试"
-    />
-
-    <!-- 数据区 -->
-    <div v-else-if="data && latest" class="space-y-6">
-      <!-- 指标卡 -->
-      <div class="mb-6 card gap-4 grid grid-cols-2 md:grid-cols-4">
-        <StatCard
-          label="最新占比"
-          :value="`${latest.ratio.toFixed(2)}%`"
-          :hint="`${formatQuarterLabel(latest.date)} 报告期`"
-        />
-        <StatCard
-          label="头部基金合计规模"
-          :value="`${(latest.totalNetAssets / 1e8).toFixed(0)} 亿元`"
-          :hint="`${data.funds.length} 只基金合计`"
-        />
-        <StatCard
-          label="沪深300流通市值"
-          :value="`${(latest.floatCap / 1e12).toFixed(2)} 万亿元`"
-        />
-        <StatCard
-          label="环比上季"
-          :value="Number(ratioDelta.toFixed(2))"
-          colored
-          hint="个百分点"
-        />
-      </div>
-
-      <!-- 时间范围 + 锚点信息 -->
-      <div class="flex flex-wrap gap-3 items-center justify-between">
-        <div class="p-1 rounded-lg bg-gray-100 flex flex-wrap gap-1 dark:bg-gray-800">
-          <button
-            v-for="option in rangeOptions"
-            :key="option.key"
-            class="text-xs px-3 py-1.5 rounded-md transition-colors"
-            :class="activeRange === option.key
-              ? 'bg-primary text-white'
-              : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-            @click="activeRange = option.key"
-          >
-            {{ option.label }}
-          </button>
+    <AsyncState
+      :pending="pending && !data"
+      :error="error"
+      :empty="!data || data.series.length === 0"
+      empty-icon="i-carbon-chart-line"
+      empty-message="暂无数据"
+      empty-description="暂未获取到沪深300指数基金的季报规模数据，请稍后刷新重试"
+      @retry="handleRefresh"
+    >
+      <!-- 数据区 -->
+      <div v-if="data && latest" class="space-y-6">
+        <!-- 指标卡 -->
+        <div class="mb-6 card gap-4 grid grid-cols-2 md:grid-cols-4">
+          <StatCard
+            label="最新占比"
+            :value="`${latest.ratio.toFixed(2)}%`"
+            :hint="`${formatQuarterLabel(latest.date)} 报告期`"
+          />
+          <StatCard
+            label="头部基金合计规模"
+            :value="`${(latest.totalNetAssets / 1e8).toFixed(0)} 亿元`"
+            :hint="`${data.funds.length} 只基金合计`"
+          />
+          <StatCard
+            label="沪深300流通市值"
+            :value="`${(latest.floatCap / 1e12).toFixed(2)} 万亿元`"
+          />
+          <StatCard
+            label="环比上季"
+            :value="Number(ratioDelta.toFixed(2))"
+            colored
+            hint="个百分点"
+          />
         </div>
-        <p class="text-xs text-gray-400 font-mono">
-          锚点：{{ data.anchor.date }} · 指数 {{ data.anchor.indexClose.toFixed(2) }} 点
-        </p>
-      </div>
 
-      <!-- 规模与占比走势（口径可切换：日频估算 / 季度官方） -->
-      <div class="mb-6 p-4 card">
-        <div class="mb-4 flex flex-wrap gap-2 items-center justify-between">
-          <div class="flex flex-wrap gap-2 items-baseline">
-            <h2 class="text-lg font-bold">
-              头部基金规模与占比走势
-            </h2>
-            <span class="text-xs text-gray-400">{{ chartSubtitle }}</span>
-          </div>
-          <div class="p-1 rounded-lg bg-gray-100 flex gap-1 dark:bg-gray-800">
-            <button
-              class="text-xs px-3 py-1.5 rounded-md transition-colors disabled:op-40 disabled:cursor-not-allowed"
-              :class="effectiveMode === 'daily'
-                ? 'bg-primary text-white'
-                : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-              :disabled="!hasDaily"
-              :title="hasDaily
-                ? '日频估算口径（份额取最近季报，规模随 ETF 价格逐日折算）'
-                : '日频估算暂不可用'"
-              @click="chartMode = 'daily'"
-            >
-              日频（估算）
-            </button>
-            <button
-              class="text-xs px-3 py-1.5 rounded-md transition-colors"
-              :class="effectiveMode === 'quarter'
-                ? 'bg-primary text-white'
-                : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-              title="官方季报口径"
-              @click="chartMode = 'quarter'"
-            >
-              季度（官方）
-            </button>
-          </div>
-        </div>
-        <Hs300PenetrationDailyChart
-          v-if="effectiveMode === 'daily' && daily"
-          :daily="daily"
-          :index-name="data.meta.indexName"
-          :zoom-start="chartZoomStart"
-          :zoom-end="100"
-        />
-        <Hs300PenetrationChart
-          v-else
-          :funds="data.funds"
-          :series="series"
-          :index-name="data.meta.indexName"
-          :zoom-start="chartZoomStart"
-          :zoom-end="100"
-        />
-      </div>
-
-      <!-- 季度明细（保持官方季报口径，不随图表口径切换） -->
-      <div class="card max-h-[60vh] overflow-auto">
-        <div class="p-4 pb-2 flex flex-wrap gap-2 items-baseline">
-          <h2 class="text-lg font-bold">
-            季度明细
-          </h2>
-          <span class="text-xs text-gray-400">官方季报口径</span>
-        </div>
-        <table class="text-left w-full table-fixed">
-          <thead class="border-b border-gray-200 bg-gray-50/95 top-0 sticky z-sticky backdrop-blur dark:border-gray-700 dark:bg-gray-800/95">
-            <tr>
-              <th class="text-xs text-gray-500 font-semibold px-4 py-3 w-[20%] uppercase">
-                报告期
-              </th>
-              <th class="text-xs text-gray-500 font-semibold px-4 py-3 text-right w-[18%] uppercase">
-                合计规模（亿元）
-              </th>
-              <th class="text-xs text-gray-500 font-semibold px-4 py-3 text-right w-[20%] uppercase">
-                沪深300流通市值（万亿元）
-              </th>
-              <th class="text-xs text-gray-500 font-semibold px-4 py-3 text-right w-[14%] uppercase">
-                指数收盘
-              </th>
-              <th class="text-xs text-gray-500 font-semibold px-4 py-3 text-right w-[14%] uppercase">
-                占比（%）
-              </th>
-              <th class="text-xs text-gray-500 font-semibold px-4 py-3 text-right w-[14%] uppercase">
-                环比（pp）
-              </th>
-            </tr>
-          </thead>
-          <tbody class="bg-white divide-gray-100 divide-y dark:bg-gray-900 dark:divide-gray-800">
-            <tr
-              v-for="row in detailRows"
-              :key="row.date"
-              class="transition-colors duration-150 hover:bg-gray-50/80 dark:hover:bg-gray-800/60"
-            >
-              <td class="px-4 py-3 align-middle">
-                <div class="flex flex-col">
-                  <span class="font-semibold dark:text-gray-100">{{ formatQuarterLabel(row.date) }}</span>
-                  <span class="text-[10px] text-gray-400 font-mono">{{ row.tradeDate }}</span>
-                </div>
-              </td>
-              <td class="px-4 py-3 text-right align-middle">
-                <span class="text-sm text-gray-600 font-mono tabular-nums dark:text-gray-300">{{ (row.totalNetAssets / 1e8).toFixed(2) }}</span>
-              </td>
-              <td class="px-4 py-3 text-right align-middle">
-                <span class="text-sm text-gray-600 font-mono tabular-nums dark:text-gray-300">{{ (row.floatCap / 1e12).toFixed(3) }}</span>
-              </td>
-              <td class="px-4 py-3 text-right align-middle">
-                <span class="text-sm text-gray-600 font-mono tabular-nums dark:text-gray-300">{{ row.indexClose.toFixed(2) }}</span>
-              </td>
-              <td class="px-4 py-3 text-right align-middle">
-                <span class="text-sm text-gray-700 font-mono font-semibold tabular-nums dark:text-gray-200">{{ row.ratio.toFixed(3) }}</span>
-              </td>
-              <td class="px-4 py-3 text-right align-middle">
-                <span
-                  v-if="row.delta !== null"
-                  class="text-sm font-mono font-semibold tabular-nums"
-                  :class="getChangeColorClass(row.delta)"
-                >{{ formatPp(row.delta) }}</span>
-                <span v-else class="text-sm text-gray-400">-</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- 口径与数据来源 -->
-      <div class="p-4 card">
-        <h2 class="text-lg font-bold mb-3">
-          口径与数据来源
-        </h2>
-        <div class="space-y-4">
-          <div>
-            <h3 class="text-sm font-semibold mb-1.5">
-              口径说明
-            </h3>
-            <ul class="text-xs text-gray-500 list-disc list-inside space-y-1 dark:text-gray-400">
-              <li v-for="(item, index) in data.meta.methodology" :key="index">
-                {{ item }}
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3 class="text-sm font-semibold mb-1.5">
-              数据来源
-            </h3>
-            <ul class="text-xs text-gray-500 list-disc list-inside space-y-1 dark:text-gray-400">
-              <li v-for="(item, index) in data.meta.dataSources" :key="index">
-                {{ item }}
-              </li>
-            </ul>
-          </div>
-          <p class="text-xs text-gray-400">
-            更新于 {{ updatedAtText }}
+        <!-- 时间范围 + 锚点信息 -->
+        <div class="flex flex-wrap gap-3 items-center justify-between">
+          <SegmentedControl
+            v-model="activeRange"
+            :options="rangeSegments"
+            aria-label="时间范围"
+          />
+          <p class="text-xs text-gray-400 font-mono">
+            锚点：{{ data.anchor.date }} · 指数 {{ data.anchor.indexClose.toFixed(2) }} 点
           </p>
         </div>
+
+        <!-- 规模与占比走势（口径可切换：日频估算 / 季度官方） -->
+        <div class="mb-6 p-4 card">
+          <div class="mb-4 flex flex-wrap gap-2 items-center justify-between">
+            <div class="flex flex-wrap gap-2 items-baseline">
+              <h2 class="text-lg font-bold">
+                头部基金规模与占比走势
+              </h2>
+              <span class="text-xs text-gray-400">{{ chartSubtitle }}</span>
+            </div>
+            <SegmentedControl
+              :model-value="effectiveMode"
+              :options="chartModeSegments"
+              aria-label="图表数据口径"
+              @update:model-value="chartMode = $event"
+            />
+          </div>
+          <Hs300PenetrationDailyChart
+            v-if="effectiveMode === 'daily' && daily"
+            :daily="daily"
+            :index-name="data.meta.indexName"
+            :zoom-start="chartZoomStart"
+            :zoom-end="100"
+          />
+          <Hs300PenetrationChart
+            v-else
+            :funds="data.funds"
+            :series="series"
+            :index-name="data.meta.indexName"
+            :zoom-start="chartZoomStart"
+            :zoom-end="100"
+          />
+        </div>
+
+        <!-- 季度明细（保持官方季报口径，不随图表口径切换） -->
+        <div class="card max-h-[60vh] overflow-auto">
+          <div class="p-4 pb-2 flex flex-wrap gap-2 items-baseline">
+            <h2 class="text-lg font-bold">
+              季度明细
+            </h2>
+            <span class="text-xs text-gray-400">官方季报口径</span>
+          </div>
+          <table class="text-left w-full table-fixed">
+            <thead class="border-b border-gray-200 bg-gray-50/95 top-0 sticky z-sticky backdrop-blur dark:border-gray-700 dark:bg-gray-800/95">
+              <tr>
+                <th class="text-xs text-gray-500 font-semibold px-4 py-3 w-[20%] uppercase">
+                  报告期
+                </th>
+                <th class="text-xs text-gray-500 font-semibold px-4 py-3 text-right w-[18%] uppercase">
+                  合计规模（亿元）
+                </th>
+                <th class="text-xs text-gray-500 font-semibold px-4 py-3 text-right w-[20%] uppercase">
+                  沪深300流通市值（万亿元）
+                </th>
+                <th class="text-xs text-gray-500 font-semibold px-4 py-3 text-right w-[14%] uppercase">
+                  指数收盘
+                </th>
+                <th class="text-xs text-gray-500 font-semibold px-4 py-3 text-right w-[14%] uppercase">
+                  占比（%）
+                </th>
+                <th class="text-xs text-gray-500 font-semibold px-4 py-3 text-right w-[14%] uppercase">
+                  环比（pp）
+                </th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-gray-100 divide-y dark:bg-gray-900 dark:divide-gray-800">
+              <tr
+                v-for="row in detailRows"
+                :key="row.date"
+                class="transition-colors duration-150 hover:bg-gray-50/80 dark:hover:bg-gray-800/60"
+              >
+                <td class="px-4 py-3 align-middle">
+                  <div class="flex flex-col">
+                    <span class="font-semibold dark:text-gray-100">{{ formatQuarterLabel(row.date) }}</span>
+                    <span class="text-[10px] text-gray-400 font-mono">{{ row.tradeDate }}</span>
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-right align-middle">
+                  <span class="text-sm text-gray-600 font-mono tabular-nums dark:text-gray-300">{{ (row.totalNetAssets / 1e8).toFixed(2) }}</span>
+                </td>
+                <td class="px-4 py-3 text-right align-middle">
+                  <span class="text-sm text-gray-600 font-mono tabular-nums dark:text-gray-300">{{ (row.floatCap / 1e12).toFixed(3) }}</span>
+                </td>
+                <td class="px-4 py-3 text-right align-middle">
+                  <span class="text-sm text-gray-600 font-mono tabular-nums dark:text-gray-300">{{ row.indexClose.toFixed(2) }}</span>
+                </td>
+                <td class="px-4 py-3 text-right align-middle">
+                  <span class="text-sm text-gray-700 font-mono font-semibold tabular-nums dark:text-gray-200">{{ row.ratio.toFixed(3) }}</span>
+                </td>
+                <td class="px-4 py-3 text-right align-middle">
+                  <span
+                    v-if="row.delta !== null"
+                    class="text-sm font-mono font-semibold tabular-nums"
+                    :class="getChangeColorClass(row.delta)"
+                  >{{ formatPp(row.delta) }}</span>
+                  <span v-else class="text-sm text-gray-400">-</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 口径与数据来源 -->
+        <div class="p-4 card">
+          <h2 class="text-lg font-bold mb-3">
+            口径与数据来源
+          </h2>
+          <div class="space-y-4">
+            <div>
+              <h3 class="text-sm font-semibold mb-1.5">
+                口径说明
+              </h3>
+              <ul class="text-xs text-gray-500 list-disc list-inside space-y-1 dark:text-gray-400">
+                <li v-for="(item, index) in data.meta.methodology" :key="index">
+                  {{ item }}
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3 class="text-sm font-semibold mb-1.5">
+                数据来源
+              </h3>
+              <ul class="text-xs text-gray-500 list-disc list-inside space-y-1 dark:text-gray-400">
+                <li v-for="(item, index) in data.meta.dataSources" :key="index">
+                  {{ item }}
+                </li>
+              </ul>
+            </div>
+            <p class="text-xs text-gray-400">
+              更新于 {{ updatedAtText }}
+            </p>
+          </div>
+        </div>
       </div>
-    </div>
-  </div>
+    </AsyncState>
+  </PageShell>
 </template>

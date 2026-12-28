@@ -48,7 +48,7 @@ function getChangeClass(value: number | undefined) {
       </span>
     </div>
 
-    <!-- 第一行：总资产 + 现金 + 持仓总成本 + 预估总市值 -->
+    <!-- 第一行：总资产 + 现金 + 最新确认市值 + 预估总市值 -->
     <div class="gap-4 grid grid-cols-2 md:grid-cols-4">
       <div class="p-2">
         <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -68,7 +68,8 @@ function getChangeClass(value: number | undefined) {
       </div>
       <div class="p-2">
         <p class="text-sm text-gray-500 dark:text-gray-400">
-          持仓总成本
+          最新确认市值
+          <span class="text-xs text-gray-400 dark:text-gray-500">(按最新确认净值)</span>
         </p>
         <p class="text-lg font-mono font-semibold tabular-nums sm:text-xl">
           {{ formatCurrency(summary.totalHoldingAmount) }}
@@ -84,8 +85,11 @@ function getChangeClass(value: number | undefined) {
       </div>
     </div>
 
-    <!-- 第二行：昨日收益 + 预估总盈亏 + 预估涨跌幅 -->
-    <div class="mt-2 pt-3 border-t border-gray-100 gap-4 grid grid-cols-2 dark:border-gray-700 md:grid-cols-3">
+    <!-- 第二行：昨日收益 + 预估总盈亏 + 预估涨跌幅 + 累计亏损(仅本人/管理员可见) -->
+    <div
+      class="mt-2 pt-3 border-t border-gray-100 gap-4 grid grid-cols-2 dark:border-gray-700"
+      :class="summary.cumulativeLoss !== undefined && summary.cumulativeLoss !== null ? 'md:grid-cols-4' : 'md:grid-cols-3'"
+    >
       <div class="p-2">
         <p class="text-sm text-gray-500 dark:text-gray-400">
           昨日收益
@@ -116,6 +120,18 @@ function getChangeClass(value: number | undefined) {
         </p>
         <p class="text-lg font-mono font-semibold tabular-nums sm:text-xl" :class="getChangeClass(summary.totalPercentageChange)">
           {{ summary.totalPercentageChange.toFixed(2) }}%
+        </p>
+      </div>
+      <div v-if="summary.cumulativeLoss !== undefined && summary.cumulativeLoss !== null" class="p-2">
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          累计亏损
+          <span class="text-xs text-gray-400 dark:text-gray-500">(含历史)</span>
+        </p>
+        <p class="text-lg font-mono font-semibold tabular-nums sm:text-xl">
+          {{ formatCurrency(summary.cumulativeLoss) }}
+        </p>
+        <p class="text-xs text-gray-400 dark:text-gray-500">
+          历史亏损 {{ formatCurrency(summary.historicalLoss) }} + 当前持仓亏损 {{ formatCurrency(summary.currentLoss) }}(持有收益口径)
         </p>
       </div>
     </div>

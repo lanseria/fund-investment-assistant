@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { formatCurrency } from '~/utils/format'
+import { appName } from '~/constants'
 
 definePageMeta({
   layout: 'account',
+})
+
+useHead({
+  title: `账户总览 - ${appName}`,
 })
 
 const authStore = useAuthStore()
@@ -64,46 +68,32 @@ const adminLinks = [
 
 <template>
   <div>
-    <div class="mb-6">
-      <h1 class="text-2xl font-bold">
-        账户总览
-      </h1>
-      <p v-if="authStore.user" class="text-sm text-gray-500 mt-1 dark:text-gray-400">
-        你好，{{ authStore.user.username }}
-        <span
-          class="text-xs ml-2 px-2 py-0.5 rounded-full"
-          :class="authStore.isAdmin ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'"
-        >
-          {{ authStore.user.role }}
-        </span>
-        <span v-if="authStore.user.aiMode !== 'off'" class="ml-2">
-          <AiAgentBadge :mode="authStore.user.aiMode" />
-        </span>
-      </p>
-    </div>
+    <PageHeader title="账户总览" />
+    <p v-if="authStore.user" class="text-sm text-gray-500 mb-6 dark:text-gray-400 -mt-3">
+      你好，{{ authStore.user.username }}
+      <span
+        class="text-xs ml-2 px-2 py-0.5 rounded-full"
+        :class="authStore.isAdmin ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'"
+      >
+        {{ authStore.user.role }}
+      </span>
+      <span v-if="authStore.user.aiMode !== 'off'" class="ml-2">
+        <AiAgentBadge :mode="authStore.user.aiMode" />
+      </span>
+    </p>
 
     <!-- 投资概览 -->
-    <div class="mb-6 p-5 border rounded-lg bg-white dark:border-gray-700 dark:bg-gray-800">
-      <h2 class="text-sm text-gray-500 font-semibold mb-4 dark:text-gray-400">
-        投资概览
-      </h2>
-      <div v-if="summary" class="gap-4 grid grid-cols-2 md:grid-cols-4">
-        <StatCard label="总资产" :value="formatCurrency(summary.totalAssets)" hint="现金 + 持仓" />
-        <StatCard label="持仓市值" :value="formatCurrency(summary.totalEstimateAmount)" :hint="`持仓 ${summary.count} 只`" />
-        <StatCard label="累计盈亏" :value="formatCurrency(summary.totalProfitLoss)" :colored="true" :hint="`${summary.totalPercentageChange > 0 ? '+' : ''}${summary.totalPercentageChange.toFixed(2)}%`" />
-        <StatCard label="可用现金" :value="formatCurrency(authStore.user?.availableCash)" />
-      </div>
-      <EmptyState
-        v-else
-        icon="i-carbon-chart-bar"
-        message="暂无持仓数据"
-        description="添加基金后将在此展示投资概览"
-      >
+    <InvestmentOverviewCard
+      class="mb-6"
+      :summary="summary"
+      :available-cash="authStore.user?.availableCash"
+    >
+      <template #empty-action>
         <NuxtLink to="/" class="text-sm btn mt-2">
           去添加基金
         </NuxtLink>
-      </EmptyState>
-    </div>
+      </template>
+    </InvestmentOverviewCard>
 
     <!-- 快捷入口 -->
     <div class="mb-6">

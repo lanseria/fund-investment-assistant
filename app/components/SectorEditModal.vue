@@ -1,7 +1,6 @@
-<!-- eslint-disable no-alert -->
 <script setup lang="ts">
 import { SECTOR_DICT_TYPE } from '~/constants'
-import { apiFetch } from '~/utils/api'
+import { apiFetch, getErrorMessage } from '~/utils/api'
 
 const props = defineProps<{
   fundCode: string
@@ -37,7 +36,7 @@ async function handleSubmit() {
     emit('success', { code: props.fundCode, newSector: selectedSector.value })
   }
   catch (error: any) {
-    alert(`更新失败: ${error.data?.statusMessage || '未知错误'}`)
+    useToast().error(`更新失败: ${getErrorMessage(error)}`)
   }
   finally {
     isSubmitting.value = false

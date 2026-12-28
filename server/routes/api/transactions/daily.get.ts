@@ -8,7 +8,7 @@ import { useDb } from '~~/server/utils/db'
 
 export default defineHandler(async (event) => {
   // 验证用户已登录
-  getUserFromEvent(event)
+  const viewer = getUserFromEvent(event)
 
   const query = getQuery(event)
   const dateStr = query.date as string
@@ -87,7 +87,11 @@ export default defineHandler(async (event) => {
     .orderBy(desc(fundTransactions.createdAt))
 
   // 5. 组合数据
-  const result = allUsers.map((user) => {
+  // 普通用户只能看到自己的每日操作；管理员可查看全站（现金/AI 提示词仅本人或管理员可见）
+  const visibleUsers = viewer.role === 'admin'
+    ? allUsers
+    : allUsers.filter(u => u.id === viewer.id)
+  const result = visibleUsers.map((user) => {
     const userTxs = transactions.filter(tx => tx.userId === user.id)
     const stats = userStatsMap.get(user.id) || { fundValue: 0, totalCost: 0 }
     const cash = Number(user.availableCash || 0)

@@ -5,20 +5,25 @@ import { apiFetch } from '~/utils/api'
 
 const props = defineProps<{
   fundCode: string
+  targetUserId?: number | null
 }>()
 
 const { data: chartData, pending, error } = useAsyncData(
-  `base-strategy-tooltip-${props.fundCode}`,
+  `base-strategy-tooltip-${props.fundCode}-${props.targetUserId ?? 'me'}`,
   async () => {
     return await apiFetch(`/api/fund/holdings/${props.fundCode}/history`, {
       params: {
         ma: [5, 20, 120],
+        ...(props.targetUserId
+          ? { userId: props.targetUserId }
+          : {}),
       },
     })
   },
   {
     watch: [
       () => props.fundCode,
+      () => props.targetUserId,
     ],
   },
 )

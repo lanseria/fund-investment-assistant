@@ -1,6 +1,7 @@
-<!-- eslint-disable no-alert -->
 <script setup lang="ts">
+import { deriveHistoricalLoss } from '~~/shared/cumulativeLoss'
 import AiSettingsPanel from '~/components/AiSettingsPanel.vue'
+import { appName } from '~/constants'
 import { apiFetch } from '~/utils/api'
 import { formatCurrency } from '~/utils/format'
 
@@ -8,9 +9,14 @@ definePageMeta({
   layout: 'account',
 })
 
+useHead({
+  title: `个人信息 - ${appName}`,
+})
+
 const authStore = useAuthStore()
 const holdingStore = useHoldingStore()
 const toast = useToast()
+const { confirm } = useConfirm()
 const isToggling = ref(false)
 
 // 投资概览数据：复用持仓 store 的 summary（含总资产/市值/盈亏/持仓数）
@@ -26,6 +32,49 @@ const aiForm = reactive({
 const isEditingCash = ref(false)
 const localAvailableCash = ref(0)
 const isSavingCash = ref(false)
+
+// 累计亏损编辑状态 (用户输入累计总额, 后端自动反推历史亏损)
+const isEditingCumulativeLoss = ref(false)
+const localCumulativeLoss = ref<number | string>(0)
+const isSavingCumulativeLoss = ref(false)
+
+// 编辑时的实时预览: 历史亏损 = 录入累计亏损 + 当前持仓累计持有收益
+// (持仓"持有收益"合计, 按最新确认净值; 不是今日预估盈亏 totalProfitLoss)
+const previewHistoricalLoss = computed(() => {
+  const input = Number(localCumulativeLoss.value)
+  if (localCumulativeLoss.value === '' || !Number.isFinite(input))
+    return null
+  return deriveHistoricalLoss(input, summary.value?.totalHoldingProfit ?? 0)
+})
+
+function startEditCumulativeLoss() {
+  localCumulativeLoss.value = summary.value?.cumulativeLoss ?? 0
+  isEditingCumulativeLoss.value = true
+}
+
+async function saveCumulativeLoss() {
+  const value = Number(localCumulativeLoss.value)
+  if (localCumulativeLoss.value === '' || !Number.isFinite(value)) {
+    toast.error('请输入有效的累计亏损金额')
+    return
+  }
+  isSavingCumulativeLoss.value = true
+  try {
+    await apiFetch('/api/user/cumulative-loss', {
+      method: 'PUT',
+      body: { cumulativeLoss: value },
+    })
+    await holdingStore.fetchHoldings()
+    isEditingCumulativeLoss.value = false
+    toast.success('累计亏损已更新，历史亏损已自动重算')
+  }
+  catch (e: any) {
+    toast.error(`保存失败: ${e.data?.statusMessage || e.message}`)
+  }
+  finally {
+    isSavingCumulativeLoss.value = false
+  }
+}
 
 // 修改密码相关
 const pwdForm = reactive({
@@ -57,6 +106,8 @@ async function saveCash() {
     if (authStore.user) {
       authStore.user.availableCash = String(localAvailableCash.value)
     }
+    // 现金变了, 总资产/累计亏损等 summary 依赖它的字段要同步刷新
+    await holdingStore.fetchHoldings()
     isEditingCash.value = false
     toast.success('可用现金已更新')
   }
@@ -102,8 +153,13 @@ async function handleChangePassword() {
 
 // 处理开关 (Immediate Mode)
 async function handleChangeMode(newState: 'auto' | 'draft' | 'off') {
-  if (!confirm(`确定要将 AI 模式切换为 [${newState}] 吗？`))
+  if (!(await confirm({
+    title: '切换 AI 模式',
+    message: `确定要将 AI 模式切换为 [${newState}] 吗？`,
+    confirmLabel: '切换',
+  }))) {
     return
+  }
 
   isToggling.value = true
   try {
@@ -147,75 +203,36 @@ async function handleSaveConfig() {
 
 <template>
   <div>
-    <h1 class="text-2xl font-bold mb-4">
-      个人信息
-    </h1>
+    <PageHeader title="个人信息" />
 
     <div v-if="authStore.user" class="space-y-4">
       <!-- 投资概览（信息对称：补全用户自己的总资产/持仓数） -->
-      <div class="p-4 border rounded-lg bg-white dark:border-gray-700 dark:bg-gray-800">
-        <div class="mb-3 flex items-center justify-between">
-          <h2 class="text-sm text-gray-500 font-semibold dark:text-gray-400">
-            投资概览
-          </h2>
-          <span
-            v-if="summary"
-            class="text-xs text-gray-400"
-            :class="{ 'animate-pulse': isRefreshing }"
-          >
-            {{ isRefreshing ? '同步中...' : '基于最新持仓估算' }}
-          </span>
-        </div>
-        <div v-if="summary" class="gap-4 grid grid-cols-2 md:grid-cols-4">
-          <StatCard
-            label="总资产"
-            :value="formatCurrency(summary.totalAssets)"
-            hint="现金 + 持仓市值"
-          />
-          <StatCard
-            label="持仓市值"
-            :value="formatCurrency(summary.totalEstimateAmount)"
-            :hint="`持仓 ${summary.count} 只`"
-          />
-          <StatCard
-            label="累计盈亏"
-            :value="formatCurrency(summary.totalProfitLoss)"
-            :colored="true"
-            :hint="`${summary.totalPercentageChange > 0 ? '+' : ''}${summary.totalPercentageChange.toFixed(2)}%`"
-          />
-          <StatCard
-            label="可用现金"
-            :value="formatCurrency(authStore.user.availableCash)"
-          />
-        </div>
-        <EmptyState
-          v-else
-          icon="i-carbon-chart-bar"
-          message="暂无持仓数据"
-          description="添加基金后将在此展示投资概览"
-        />
-      </div>
+      <InvestmentOverviewCard
+        :summary="summary"
+        :available-cash="authStore.user.availableCash"
+        :is-refreshing="isRefreshing"
+      />
 
       <!-- 基础信息卡片 -->
       <div class="p-4 border rounded-lg bg-white space-y-3 dark:border-gray-700 dark:bg-gray-800">
         <div class="flex items-center">
-          <span class="text-gray-500 w-24">用户名:</span>
+          <span class="text-gray-500 flex-shrink-0 w-24">用户名:</span>
           <span class="font-semibold">{{ authStore.user.username }}</span>
         </div>
         <div class="flex items-center">
-          <span class="text-gray-500 w-24">角色:</span>
+          <span class="text-gray-500 flex-shrink-0 w-24">角色:</span>
           <span class="text-xs px-2 py-1 rounded-full" :class="authStore.isAdmin ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'">
             {{ authStore.user.role }}
           </span>
         </div>
         <div class="flex items-center">
-          <span class="text-gray-500 w-24">用户 ID:</span>
+          <span class="text-gray-500 flex-shrink-0 w-24">用户 ID:</span>
           <span class="font-mono">{{ authStore.user.id }}</span>
         </div>
 
         <!-- 可用现金编辑行 -->
         <div class="flex h-8 items-center">
-          <span class="text-gray-500 w-24">可用现金:</span>
+          <span class="text-gray-500 flex-shrink-0 w-24">可用现金:</span>
 
           <!-- 查看模式 -->
           <div v-if="!isEditingCash" class="group flex gap-3 items-center">
@@ -223,7 +240,7 @@ async function handleSaveConfig() {
               {{ formatCurrency(authStore.user.availableCash) }}
             </span>
             <button
-              class="text-xs icon-btn text-primary opacity-0 transition-opacity group-hover:opacity-100 sm:opacity-100"
+              class="text-xs text-primary icon-btn opacity-0 transition-opacity group-hover:opacity-100 sm:opacity-100"
               title="修改现金余额"
               @click="isEditingCash = true"
             >
@@ -245,7 +262,7 @@ async function handleSaveConfig() {
               >
             </div>
             <button
-              class="icon-btn text-green-500 p-1 border rounded dark:border-green-900/50 hover:bg-green-50 dark:hover:bg-green-900/20"
+              class="text-green-500 p-1 border icon-btn rounded dark:border-green-900/50 hover:bg-green-50 dark:hover:bg-green-900/20"
               :disabled="isSavingCash"
               title="保存"
               @click="saveCash"
@@ -253,12 +270,70 @@ async function handleSaveConfig() {
               <div i-carbon-checkmark />
             </button>
             <button
-              class="icon-btn text-gray-400 p-1 border rounded dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"
+              class="text-gray-400 p-1 border icon-btn rounded dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"
               title="取消"
               @click="isEditingCash = false; localAvailableCash = Number(authStore.user?.availableCash || 0)"
             >
               <div i-carbon-close />
             </button>
+          </div>
+        </div>
+
+        <!-- 累计亏损编辑行: 录入累计总额, 自动反推历史亏损 -->
+        <div class="flex flex-col gap-1 min-h-8 sm:flex-row sm:items-center">
+          <span class="text-gray-500 flex-shrink-0 w-24">累计亏损:</span>
+
+          <!-- 查看模式 -->
+          <div v-if="!isEditingCumulativeLoss" class="group flex flex-wrap gap-2 gap-y-1 items-center">
+            <span class="text-lg text-gray-800 font-bold font-mono tabular-nums dark:text-gray-200">
+              {{ formatCurrency(summary?.cumulativeLoss ?? 0) }}
+            </span>
+            <button
+              class="text-xs text-primary icon-btn opacity-0 transition-opacity group-hover:opacity-100 sm:opacity-100"
+              title="修改累计亏损"
+              @click="startEditCumulativeLoss"
+            >
+              <div i-carbon-edit />
+            </button>
+            <span class="text-xs text-gray-400">
+              (正数=亏损, 负数=盈利; 历史亏损 {{ formatCurrency(summary?.historicalLoss ?? 0) }} + 当前持仓亏损 {{ formatCurrency(summary?.currentLoss ?? 0) }}, 按持仓“持有收益”合计)
+            </span>
+          </div>
+
+          <!-- 编辑模式 -->
+          <div v-else class="flex flex-col gap-1">
+            <div class="flex gap-2 items-center">
+              <div class="w-40 relative">
+                <span class="text-sm text-gray-500 left-2 top-1/2 absolute -translate-y-1/2">¥</span>
+                <input
+                  v-model.number="localCumulativeLoss"
+                  type="number"
+                  step="0.01"
+                  class="text-sm input-base !py-1 !pl-6"
+                  placeholder="累计亏损总额"
+                  @keyup.enter="saveCumulativeLoss"
+                >
+              </div>
+              <button
+                class="text-green-500 p-1 border icon-btn rounded dark:border-green-900/50 hover:bg-green-50 dark:hover:bg-green-900/20"
+                :disabled="isSavingCumulativeLoss"
+                title="保存"
+                @click="saveCumulativeLoss"
+              >
+                <div i-carbon-checkmark />
+              </button>
+              <button
+                class="text-gray-400 p-1 border icon-btn rounded dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"
+                title="取消"
+                @click="isEditingCumulativeLoss = false; localCumulativeLoss = summary?.cumulativeLoss ?? 0"
+              >
+                <div i-carbon-close />
+              </button>
+            </div>
+            <span class="text-xs text-gray-400 max-w-lg">
+              输入累计亏损总额(正数=亏损, 负数=盈利)，保存后自动反推历史亏损：
+              <span class="font-mono">{{ previewHistoricalLoss === null ? '-' : formatCurrency(previewHistoricalLoss) }}</span>
+            </span>
           </div>
         </div>
       </div>

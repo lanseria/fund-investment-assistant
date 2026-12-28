@@ -2,17 +2,22 @@
 <script setup lang="ts">
 import type { HolidayYearGroup } from '~/composables/useHolidays'
 import { differenceInCalendarDays, parseISO } from 'date-fns'
+import { appName } from '~/constants'
 import { apiFetch } from '~/utils/api'
 
 definePageMeta({
   layout: 'account',
 })
 
+useHead({
+  title: `节假日管理 - ${appName}`,
+})
+
 const authStore = useAuthStore()
 const toast = useToast()
 
 // --- 已导入数据 ---
-const { data: holidayGroups, pending, refresh } = await useAsyncData(
+const { data: holidayGroups, pending, error, refresh } = await useAsyncData(
   'admin-holidays',
   () => apiFetch<HolidayYearGroup[]>('/api/holidays'),
   {
@@ -142,16 +147,10 @@ function dayCount(start: string, end: string): number {
 
 <template>
   <div>
-    <div class="mb-6 flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-bold">
-          法定节假日管理
-        </h1>
-        <p class="text-sm text-gray-500 mt-1 dark:text-gray-400">
-          A 股交易日判定依赖每年法定节假日数据,需在每年 12 月前导入次年安排
-        </p>
-      </div>
-    </div>
+    <PageHeader
+      title="法定节假日管理"
+      description="A 股交易日判定依赖每年法定节假日数据,需在每年 12 月前导入次年安排"
+    />
 
     <!-- 非管理员 -->
     <EmptyState
@@ -191,73 +190,75 @@ function dayCount(start: string, end: string): number {
       </div>
 
       <!-- 数据列表 -->
-      <div v-if="pending" class="text-gray-400 py-10 text-center">
-        加载中...
-      </div>
-      <EmptyState
-        v-else-if="!holidayGroups || holidayGroups.length === 0"
-        icon="i-carbon-calendar"
-        message="尚未导入任何节假日数据"
-        description="交易日判定将仅按周末休市,请尽快导入各年度数据"
+      <AsyncState
+        :pending="pending"
+        :error="error"
+        :empty="!holidayGroups || holidayGroups.length === 0"
+        empty-icon="i-carbon-calendar"
+        empty-message="尚未导入任何节假日数据"
+        empty-description="交易日判定将仅按周末休市,请尽快导入各年度数据"
+        @retry="refresh"
       >
-        <button class="text-sm btn mt-2" @click="openImportModal">
-          去导入
-        </button>
-      </EmptyState>
-      <div v-else class="flex flex-col gap-6">
-        <div
-          v-for="group in holidayGroups"
-          :key="group.year"
-          class="border rounded-lg bg-white overflow-hidden dark:border-gray-700 dark:bg-gray-800"
-        >
-          <div class="px-5 py-3 border-b flex items-center justify-between dark:border-gray-700">
-            <h2 class="font-semibold flex gap-2 items-center">
-              <div class="i-carbon-calendar text-lg text-primary" />
-              {{ group.year }} 年
-              <span class="text-xs text-gray-400 font-normal">共 {{ group.holidays.length }} 个假期</span>
-            </h2>
-            <button
-              class="text-sm text-red-600 flex gap-1 items-center dark:text-red-400 hover:underline"
-              @click="confirmDeleteYear(group.year)"
-            >
-              <div i-carbon-trash-can />
-              删除该年
-            </button>
-          </div>
-          <table class="text-sm w-full">
-            <thead>
-              <tr class="text-gray-500 text-left border-b dark:text-gray-400 dark:border-gray-700">
-                <th class="font-medium px-5 py-2">
-                  假期
-                </th>
-                <th class="font-medium px-5 py-2">
-                  休市区间
-                </th>
-                <th class="font-medium px-5 py-2 text-right">
-                  天数
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="h in group.holidays"
-                :key="h.id"
-                class="border-b dark:border-gray-700 last:border-0"
+        <template #empty-action>
+          <button class="text-sm btn mt-2" @click="openImportModal">
+            去导入
+          </button>
+        </template>
+        <div class="flex flex-col gap-6">
+          <div
+            v-for="group in holidayGroups"
+            :key="group.year"
+            class="border rounded-lg bg-white overflow-hidden dark:border-gray-700 dark:bg-gray-800"
+          >
+            <div class="px-5 py-3 border-b flex items-center justify-between dark:border-gray-700">
+              <h2 class="font-semibold flex gap-2 items-center">
+                <div class="i-carbon-calendar text-lg text-primary" />
+                {{ group.year }} 年
+                <span class="text-xs text-gray-400 font-normal">共 {{ group.holidays.length }} 个假期</span>
+              </h2>
+              <button
+                class="text-sm text-red-600 flex gap-1 items-center dark:text-red-400 hover:underline"
+                @click="confirmDeleteYear(group.year)"
               >
-                <td class="px-5 py-2.5">
-                  {{ h.name }}
-                </td>
-                <td class="text-gray-500 px-5 py-2.5 dark:text-gray-400">
-                  {{ h.startDate }} ~ {{ h.endDate }}
-                </td>
-                <td class="px-5 py-2.5 text-right tabular-nums">
-                  {{ dayCount(h.startDate, h.endDate) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                <div i-carbon-trash-can />
+                删除该年
+              </button>
+            </div>
+            <table class="text-sm w-full">
+              <thead>
+                <tr class="text-gray-500 text-left border-b dark:text-gray-400 dark:border-gray-700">
+                  <th class="font-medium px-5 py-2">
+                    假期
+                  </th>
+                  <th class="font-medium px-5 py-2">
+                    休市区间
+                  </th>
+                  <th class="font-medium px-5 py-2 text-right">
+                    天数
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="h in group.holidays"
+                  :key="h.id"
+                  class="border-b dark:border-gray-700 last:border-0"
+                >
+                  <td class="px-5 py-2.5">
+                    {{ h.name }}
+                  </td>
+                  <td class="text-gray-500 px-5 py-2.5 dark:text-gray-400">
+                    {{ h.startDate }} ~ {{ h.endDate }}
+                  </td>
+                  <td class="px-5 py-2.5 text-right tabular-nums">
+                    {{ dayCount(h.startDate, h.endDate) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      </AsyncState>
 
       <!-- 提示词预览 -->
       <details class="mt-6">

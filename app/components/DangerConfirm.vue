@@ -96,14 +96,14 @@ function handleConfirm() {
       <div class="mt-6 pt-4 border-t flex justify-end space-x-3 dark:border-gray-700">
         <button
           type="button"
-          class="px-4 py-2 rounded-md bg-gray-100 dark:bg-gray-600"
+          class="btn btn-secondary"
           @click="close"
         >
           取消
         </button>
         <button
           type="submit"
-          class="btn text-white bg-red-600 hover:bg-red-700"
+          class="btn-danger"
           :disabled="!canConfirm"
         >
           {{ loading ? '处理中...' : confirmLabel }}

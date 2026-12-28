@@ -21,7 +21,13 @@ function toggleDark() {
 </script>
 
 <template>
-  <button class="!outline-none" @click="toggleDark">
-    <div class="i-carbon-sun dark:i-carbon-moon" />
+  <button
+    type="button"
+    class="p-2 icon-btn"
+    :aria-label="color.value === 'dark' ? '切换亮色模式' : '切换深色模式'"
+    :title="color.value === 'dark' ? '切换亮色模式' : '切换深色模式'"
+    @click="toggleDark"
+  >
+    <div class="i-carbon-sun dark:i-carbon-moon" aria-hidden="true" />
   </button>
 </template>

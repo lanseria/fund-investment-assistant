@@ -1,4 +1,3 @@
-<!-- eslint-disable no-alert -->
 <script setup lang="ts">
 import type { Hs300PenetrationDailySeries, Hs300PenetrationResponse } from '~~/shared/hs300Penetration'
 import type { EstimatePoint } from '~/types/chart'
@@ -143,6 +142,8 @@ function openTransactionDetails(txList: any[]) {
 const {
   isTradeModalOpen,
   isConvertModalOpen,
+  isTradeSubmitting,
+  isConvertSubmitting,
   tradeTarget,
   tradeType,
   availableShares,
@@ -223,47 +224,48 @@ async function handleRunStrategies() {
 </script>
 
 <template>
-  <div class="p-4 lg:p-8 sm:p-6">
-    <header class="mb-8 flex items-center justify-between">
-      <div class="text-sm text-gray-500 inline-flex gap-2 cursor-pointer transition-colors items-center hover:text-primary-hover" @click="$router.back()">
-        <div i-carbon-arrow-left />
-        返回持仓列表
-      </div>
-      <div class="flex gap-3">
+  <PageShell>
+    <PageHeader
+      title="基金详情"
+      :description="fundName ? `${fundName} (${code})` : code"
+      :back-to="targetUserId ? '/leaderboard' : '/'"
+      :back-label="targetUserId ? '返回排行榜' : '返回持仓列表'"
+    >
+      <template #actions>
         <template v-if="!targetUserId">
-          <button v-if="currentHolding" class="btn-primary btn flex items-center" @click="openTradeModal(currentHolding, 'buy')">
-            <div mr-1 />
+          <button v-if="currentHolding" class="btn" @click="openTradeModal(currentHolding, 'buy')">
+            <div i-carbon-add aria-hidden="true" />
             买入
           </button>
-          <button v-if="currentHolding && currentHolding.shares! > 0" class="btn flex items-center" @click="openTradeModal(currentHolding, 'sell')">
-            <div mr-1 />
+          <button v-if="currentHolding && currentHolding.shares! > 0" class="btn btn-secondary" @click="openTradeModal(currentHolding, 'sell')">
+            <div i-carbon-subtract aria-hidden="true" />
             卖出
           </button>
-          <button v-if="currentHolding && currentHolding.shares! > 0" class="btn flex items-center" @click="openTradeModal(currentHolding, 'convert')">
-            <div i-carbon-arrows-horizontal mr-1 />
+          <button v-if="currentHolding && currentHolding.shares! > 0" class="btn btn-secondary" @click="openTradeModal(currentHolding, 'convert')">
+            <div i-carbon-arrows-horizontal aria-hidden="true" />
             转换
           </button>
-          <button class="btn flex items-center" @click="isDcaModalOpen = true">
-            <div i-carbon-repeat mr-1 />
+          <button class="btn btn-secondary" @click="isDcaModalOpen = true">
+            <div i-carbon-repeat aria-hidden="true" />
             定投
           </button>
-          <button class="btn flex items-center" :disabled="isRunningStrategies" @click="handleRunStrategies">
-            <div i-carbon-bot :class="{ 'animate-pulse': isRunningStrategies }" mr-1 />
+          <button class="btn btn-secondary" :disabled="isRunningStrategies" @click="handleRunStrategies">
+            <div i-carbon-bot :class="{ 'animate-pulse': isRunningStrategies }" aria-hidden="true" />
             {{ isRunningStrategies ? '分析中...' : '执行策略分析' }}
           </button>
-          <button class="btn flex items-center" :disabled="isSyncing" @click="handleSyncHistory">
-            <div i-carbon-update-now :class="{ 'animate-spin': isSyncing }" mr-1 />
+          <button class="btn btn-secondary" :disabled="isSyncing" @click="handleSyncHistory">
+            <div i-carbon-update-now :class="{ 'animate-spin': isSyncing }" aria-hidden="true" />
             {{ isSyncing ? '同步中...' : '同步历史数据' }}
           </button>
         </template>
         <template v-else>
           <div class="text-sm text-blue-600 font-medium px-3 py-1.5 border border-blue-100 rounded-md bg-blue-50 flex gap-2 items-center dark:text-blue-300 dark:border-blue-800 dark:bg-blue-900/30">
-            <div i-carbon-view />
+            <div i-carbon-view aria-hidden="true" />
             正在查看他人持仓详情
           </div>
         </template>
-      </div>
-    </header>
+      </template>
+    </PageHeader>
 
     <!-- 基金详情总览：核心指标 / 我的持仓 -->
     <FundOverviewCard
@@ -353,6 +355,7 @@ async function handleRunStrategies() {
         :current-market-value="tradeTarget.todayEstimateAmount || tradeTarget.holdingAmount || 0"
         :recent-transactions="tradeTargetTransactions"
         :fees="tradeTarget.fees"
+        :loading="isTradeSubmitting"
         @submit="handleTradeSubmit"
         @cancel="isTradeModalOpen = false"
       />
@@ -366,6 +369,7 @@ async function handleRunStrategies() {
         :current-shares="availableShares"
         :available-funds="holdings"
         :recent-transactions="tradeTargetTransactions"
+        :loading="isConvertSubmitting"
         @submit="handleConvertSubmit"
         @cancel="isConvertModalOpen = false"
       />
@@ -375,5 +379,5 @@ async function handleRunStrategies() {
     <Modal v-model="isDcaModalOpen" title="基金定投计划">
       <DcaPlanList :preset-fund-code="code" :preset-fund-name="fundName" />
     </Modal>
-  </div>
+  </PageShell>
 </template>

@@ -24,8 +24,7 @@ function handleSubmit() {
   <form @submit.prevent="handleSubmit">
     <div class="space-y-4">
       <!-- 用户名 -->
-      <div>
-        <label for="username" class="text-sm font-medium mb-1 block">用户名</label>
+      <FormField id="username" label="用户名" required hint="至少3个字符">
         <input
           id="username"
           v-model="formData.username"
@@ -34,11 +33,10 @@ function handleSubmit() {
           class="input-base"
           required
         >
-      </div>
+      </FormField>
 
       <!-- 密码 -->
-      <div>
-        <label for="password" class="text-sm font-medium mb-1 block">密码</label>
+      <FormField id="password" label="密码" required hint="至少6个字符">
         <input
           id="password"
           v-model="formData.password"
@@ -47,24 +45,24 @@ function handleSubmit() {
           class="input-base"
           required
         >
-      </div>
+      </FormField>
 
       <!-- 角色 -->
-      <div>
-        <label for="role" class="text-sm font-medium mb-1 block">角色</label>
+      <FormField id="role" label="角色" required>
         <CustomSelect
           id="role"
           v-model="formData.role"
           :options="roleOptions"
+          aria-label="角色"
         />
-      </div>
+      </FormField>
     </div>
 
     <!-- 表单操作按钮 -->
-    <div class="mt-6 flex justify-end space-x-3">
+    <div class="mt-6 flex gap-3 justify-end">
       <button
         type="button"
-        class="text-sm text-gray-700 font-medium px-4 py-2 rounded-md bg-gray-100 dark:text-gray-200 dark:bg-gray-600 hover:bg-gray-200 dark:hover:bg-gray-500"
+        class="btn btn-secondary"
         @click="emit('cancel')"
       >
         取消

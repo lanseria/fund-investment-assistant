@@ -99,15 +99,11 @@ async function handleUpdateAttention(code: string, newLevel: number) {
 </script>
 
 <template>
-  <div class="p-4 lg:p-8 sm:p-6">
-    <header class="mb-8">
-      <h1 class="text-2xl font-bold sm:text-3xl">
-        策略视图
-      </h1>
-      <p class="text-gray-500 mt-1 dark:text-gray-400">
-        在统一的策略和时间维度下，对比所有基金的走势。
-      </p>
-    </header>
+  <PageShell width="wide">
+    <PageHeader
+      title="策略视图"
+      description="在统一的策略和时间维度下，对比所有基金的走势。"
+    />
 
     <div class="mb-8 p-4 card flex flex-wrap gap-4 items-center justify-start">
       <div class="flex gap-2 items-center">
@@ -120,41 +116,34 @@ async function handleUpdateAttention(code: string, newLevel: number) {
         />
       </div>
       <div class="flex flex-grow flex-wrap gap-2 items-center">
-        <label class="text-sm font-medium">时间范围:</label>
-        <button
-          v-for="filter in dateFilterOptions"
-          :key="filter.value"
-          class="text-sm px-3 py-1.5 rounded-md transition-colors"
-          :class="[activeDateFilter === filter.value ? 'bg-primary text-white' : 'bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600']"
-          @click="activeDateFilter = filter.value"
-        >
-          {{ filter.label }}
-        </button>
+        <span class="text-sm font-medium">时间范围:</span>
+        <SegmentedControl
+          v-model="activeDateFilter"
+          :options="dateFilterOptions"
+          aria-label="时间范围"
+        />
       </div>
     </div>
 
-    <div v-if="pending" class="card flex h-96 items-center justify-center">
-      <div i-carbon-circle-dash class="text-4xl text-primary animate-spin" />
-      <span class="text-lg ml-4">正在加载图表...</span>
-    </div>
-    <div v-else-if="error" class="text-red-500 py-20 text-center card">
-      <div i-carbon-warning-alt class="text-5xl mx-auto mb-4" />
-      <p>加载失败: {{ error.message }}</p>
-    </div>
-    <div v-else-if="!chartData || chartData.length === 0" class="text-gray-500 py-20 text-center card">
-      <div i-carbon-search class="text-5xl mx-auto mb-4" />
-      <p>暂无持仓基金或无法加载图表数据。</p>
-    </div>
-
-    <!-- 更新网格布局以实现更好的响应式 -->
-    <div v-else class="gap-4 grid grid-cols-1 lg:grid-cols-3 md:grid-cols-2 xl:grid-cols-4">
-      <OverviewChartCard
-        v-for="fundData in chartData"
-        :key="fundData!.code"
-        :fund="fundData!"
-        :active-date-filter="activeDateFilter"
-        @update-attention="handleUpdateAttention"
-      />
-    </div>
-  </div>
+    <AsyncState
+      :pending="pending"
+      :error="error"
+      :empty="!chartData || chartData.length === 0"
+      loading-text="正在加载图表..."
+      empty-icon="i-carbon-search"
+      empty-message="暂无持仓基金或无法加载图表数据"
+      @retry="refresh"
+    >
+      <!-- 更新网格布局以实现更好的响应式 -->
+      <div class="gap-4 grid grid-cols-1 lg:grid-cols-3 md:grid-cols-2 xl:grid-cols-4">
+        <OverviewChartCard
+          v-for="fundData in chartData"
+          :key="fundData!.code"
+          :fund="fundData!"
+          :active-date-filter="activeDateFilter"
+          @update-attention="handleUpdateAttention"
+        />
+      </div>
+    </AsyncState>
+  </PageShell>
 </template>

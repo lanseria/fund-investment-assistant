@@ -1,0 +1,1 @@
+ALTER TABLE "fund_app"."users" ADD COLUMN "historical_loss" numeric(18, 4) DEFAULT '0' NOT NULL;

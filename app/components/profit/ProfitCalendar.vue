@@ -82,12 +82,12 @@ function getTextColor(profit: number) {
         </span>
       </h3>
       <div class="flex gap-2 items-center">
-        <button class="icon-btn p-1" @click="changeMonth(-1)">
-          <div i-carbon-chevron-left />
+        <button class="p-1 icon-btn" aria-label="上个月" title="上个月" @click="changeMonth(-1)">
+          <div i-carbon-chevron-left aria-hidden="true" />
         </button>
         <span class="font-bold font-mono text-center w-20">{{ format(viewDate, 'yyyy-MM') }}</span>
-        <button class="icon-btn p-1" @click="changeMonth(1)">
-          <div i-carbon-chevron-right />
+        <button class="p-1 icon-btn" aria-label="下个月" title="下个月" @click="changeMonth(1)">
+          <div i-carbon-chevron-right aria-hidden="true" />
         </button>
       </div>
     </div>

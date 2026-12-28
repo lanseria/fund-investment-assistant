@@ -1,8 +1,7 @@
-/* eslint-disable no-alert */
 import type { Ref } from 'vue'
 import type { SectorBinding, SectorCapitalItem, SectorType } from '~/types/sector'
 import { SECTOR_DICT_TYPE } from '~/constants'
-import { apiFetch } from '~/utils/api'
+import { apiFetch, getErrorMessage } from '~/utils/api'
 
 /**
  * 板块绑定流程：绑定关系加载、sectorCode → binding 映射、
@@ -98,7 +97,7 @@ export function useSectorBinding(sectorType: Ref<SectorType>) {
       await refreshBindings()
     }
     catch (error: any) {
-      alert(`绑定失败: ${error.data?.statusMessage || '未知错误'}`)
+      useToast().error(`绑定失败: ${getErrorMessage(error, '未知错误')}`)
     }
     finally {
       isBindingSubmitting.value = false

@@ -1,6 +1,6 @@
-/* eslint-disable no-alert */
 import type { DcaPlan, DcaPlanPayload } from '~/types/dcaPlan'
 import { acceptHMRUpdate, defineStore } from 'pinia'
+import { getErrorMessage } from '~/utils/api'
 
 export const useDcaPlanStore = defineStore('dcaPlan', () => {
   // --- State ---
@@ -28,7 +28,7 @@ export const useDcaPlanStore = defineStore('dcaPlan', () => {
 
   /** 提取接口错误文案 */
   function errorMessage(error: any) {
-    return error?.data?.statusMessage || '发生未知错误'
+    return getErrorMessage(error, '发生未知错误')
   }
 
   /** 创建定投计划 */
@@ -40,7 +40,7 @@ export const useDcaPlanStore = defineStore('dcaPlan', () => {
     }
     catch (error: any) {
       console.error('创建定投计划失败:', error)
-      alert(`创建失败: ${errorMessage(error)}`)
+      useToast().error(`创建失败: ${errorMessage(error)}`)
       throw error
     }
   }
@@ -54,7 +54,7 @@ export const useDcaPlanStore = defineStore('dcaPlan', () => {
     }
     catch (error: any) {
       console.error('更新定投计划失败:', error)
-      alert(`更新失败: ${errorMessage(error)}`)
+      useToast().error(`更新失败: ${errorMessage(error)}`)
       throw error
     }
   }
@@ -68,9 +68,15 @@ export const useDcaPlanStore = defineStore('dcaPlan', () => {
     }
     catch (error: any) {
       console.error('删除定投计划失败:', error)
-      alert(`删除失败: ${errorMessage(error)}`)
+      useToast().error(`删除失败: ${errorMessage(error)}`)
       throw error
     }
+  }
+
+  /** 清空用户维度状态(登出/切换账号时调用) */
+  function reset() {
+    plans.value = []
+    isLoading.value = false
   }
 
   return {
@@ -80,6 +86,7 @@ export const useDcaPlanStore = defineStore('dcaPlan', () => {
     createPlan,
     updatePlan,
     deletePlan,
+    reset,
   }
 })
 

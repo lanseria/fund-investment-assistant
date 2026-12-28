@@ -4,6 +4,7 @@ import { isSameDay } from 'date-fns'
 import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm'
 import { fundFees, funds, fundTransactions, holdings, navHistory, sectorBindings, sectorCapitalHistory, strategySignals, users } from '~~/server/database/schemas'
 import { useDb } from '~~/server/utils/db'
+import { buildCumulativeLossView } from '~~/shared/cumulativeLoss'
 
 /**
  * 批量获取指定基金代码最近19天的净值总和与数量
@@ -158,12 +159,13 @@ export function isEstimateFresh(updateTime: Date | null): boolean {
 export async function getUserHoldingsAndSummary(userId: number) {
   const db = useDb()
 
-  // 获取用户信息（现金）
+  // 获取用户信息（现金、历史累计亏损锚点）
   const userInfo = await db.query.users.findFirst({
     where: eq(users.id, userId),
-    columns: { availableCash: true },
+    columns: { availableCash: true, historicalLoss: true },
   })
   const userCash = new BigNumber(userInfo?.availableCash || 0)
+  const userHistoricalLoss = new BigNumber(userInfo?.historicalLoss || 0)
 
   const userHoldings = await db.query.holdings.findMany({
     where: eq(holdings.userId, userId),
@@ -242,6 +244,8 @@ export async function getUserHoldingsAndSummary(userId: number) {
   }
 
   if (userHoldings.length === 0) {
+    // 无持仓时当前持仓亏损为 0, 累计亏损即历史亏损锚点本身
+    const emptyLossView = buildCumulativeLossView(userHistoricalLoss.toNumber(), 0)
     return {
       holdings: [],
       summary: {
@@ -255,6 +259,10 @@ export async function getUserHoldingsAndSummary(userId: number) {
         staleCount: 0,
         yesterdayProfit: 0,
         yesterdayProfitRate: 0,
+        totalHoldingProfit: 0,
+        historicalLoss: emptyLossView.historicalLoss,
+        currentLoss: 0,
+        cumulativeLoss: emptyLossView.cumulativeLoss,
       },
     }
   }
@@ -323,6 +331,9 @@ export async function getUserHoldingsAndSummary(userId: number) {
   let totalHoldingAmount = new BigNumber(0)
   let totalEstimateAmount = new BigNumber(0)
   let heldCount = 0
+  // 当前持仓累计持有收益合计 (持有收益 = 持有市值 - 持有成本, 按最新确认净值; 即持仓列表"持有收益"合计)
+  // 注意: 与 totalProfitLoss(今日预估盈亏)不同, 这是持仓自买入以来的累计盈亏
+  let totalHoldingProfit = new BigNumber(0)
 
   // 今日有效收益相关（排除过期估值）
   let freshHoldingAmount = new BigNumber(0)
@@ -422,6 +433,7 @@ export async function getUserHoldingsAndSummary(userId: number) {
 
       totalHoldingAmount = totalHoldingAmount.plus(holdingAmount)
       totalEstimateAmount = totalEstimateAmount.plus(estimateAmount)
+      totalHoldingProfit = totalHoldingProfit.plus(holdingProfitAmount)
 
       // 今日有效收益统计
       if (estimateIsFresh) {
@@ -504,6 +516,10 @@ export async function getUserHoldingsAndSummary(userId: number) {
     ? yesterdayProfitTotal.dividedBy(yesterdayBaseAmount).times(100)
     : new BigNumber(0)
 
+  // 累计亏损动态合成: 历史亏损锚点 + 当前持仓亏损(= -当前持仓累计持有收益)
+  // 口径为持仓"持有收益"合计(按最新确认净值), 不是今日预估盈亏 totalProfitLoss
+  const lossView = buildCumulativeLossView(userHistoricalLoss.toNumber(), totalHoldingProfit.toNumber())
+
   return {
     holdings: formattedHoldings,
     summary: {
@@ -517,6 +533,10 @@ export async function getUserHoldingsAndSummary(userId: number) {
       staleCount,
       yesterdayProfit: yesterdayProfitTotal.toNumber(),
       yesterdayProfitRate: yesterdayProfitRate.toNumber(),
+      totalHoldingProfit: totalHoldingProfit.toNumber(),
+      historicalLoss: lossView.historicalLoss,
+      currentLoss: lossView.currentLoss,
+      cumulativeLoss: lossView.cumulativeLoss,
     },
   }
 }

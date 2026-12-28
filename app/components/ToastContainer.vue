@@ -13,7 +13,7 @@ const typeConfig: Record<string, { icon: string, color: string }> = {
 <template>
   <Teleport to="body">
     <!-- 通知容器：固定在右上角，垂直堆叠 -->
-    <div class="flex flex-col gap-2 pointer-events-none right-4 top-4 fixed z-[100]">
+    <div class="flex flex-col gap-2 pointer-events-none right-4 top-4 fixed z-toast">
       <TransitionGroup name="toast">
         <div
           v-for="toast in toastStore.toasts"

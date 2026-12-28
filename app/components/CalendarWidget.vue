@@ -64,14 +64,14 @@ function jumpToToday() {
   <div class="p-4 card w-full select-none md:flex-shrink-0 md:w-auto">
     <!-- 头部：月份切换 -->
     <div class="mb-4 flex items-center justify-between">
-      <button class="icon-btn p-1" @click="changeMonth(-1)">
-        <div i-carbon-chevron-left />
+      <button class="p-1 icon-btn" aria-label="上个月" title="上个月" @click="changeMonth(-1)">
+        <div i-carbon-chevron-left aria-hidden="true" />
       </button>
       <span class="text-lg font-bold">
         {{ format(viewDate, 'yyyy年 MM月') }}
       </span>
-      <button class="icon-btn p-1" @click="changeMonth(1)">
-        <div i-carbon-chevron-right />
+      <button class="p-1 icon-btn" aria-label="下个月" title="下个月" @click="changeMonth(1)">
+        <div i-carbon-chevron-right aria-hidden="true" />
       </button>
     </div>
 

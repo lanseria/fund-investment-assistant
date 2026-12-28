@@ -1,9 +1,8 @@
-<!-- eslint-disable no-alert -->
 <script setup lang="ts">
 import type { SectorCapitalResponse, SectorType } from '~/types/sector'
 import { parseYi } from '~~/shared/sectorCapital'
 import { appName, SECTOR_DICT_TYPE } from '~/constants'
-import { apiFetch } from '~/utils/api'
+import { apiFetch, getErrorMessage } from '~/utils/api'
 import { CHANGE_LEGEND, formatChange, getChangeColorClass } from '~/utils/format'
 import { getActionBadgeClass } from '~/utils/sectorStyle'
 
@@ -13,6 +12,7 @@ useHead({
 
 const authStore = useAuthStore()
 const dictStore = useDictStore()
+const toast = useToast()
 const isAdmin = computed(() => authStore.isAdmin)
 
 // 行业 / 概念切换（同步到 URL query，默认行业）
@@ -63,10 +63,10 @@ async function handleSyncSnapshot() {
   isSyncing.value = true
   try {
     const res = await apiFetch<{ message: string }>('/api/admin/sectors/sync-capital', { method: 'POST' })
-    alert(res.message)
+    toast.success(res.message)
   }
   catch (error: any) {
-    alert(`抓取失败: ${error.data?.statusMessage || '未知错误'}`)
+    toast.error(`抓取失败: ${getErrorMessage(error, '未知错误')}`)
   }
   finally {
     isSyncing.value = false
@@ -95,31 +95,19 @@ watch(sectorCapitalData, (val) => {
 </script>
 
 <template>
-  <div class="p-4 lg:p-8 sm:p-6">
-    <header class="mb-6">
-      <h1 class="text-2xl font-bold sm:text-3xl">
-        板块资金
-      </h1>
-      <p class="text-gray-500 mt-1 dark:text-gray-400">
-        行业 / 概念板块主力资金流向全景（盘中实时，{{ CHANGE_LEGEND }}）
-      </p>
-    </header>
+  <PageShell width="wide">
+    <PageHeader
+      title="板块资金"
+      :description="`行业 / 概念板块主力资金流向全景（盘中实时，${CHANGE_LEGEND}）`"
+    />
 
-    <!-- 工具栏：板块类型 Tab + 刷新 + 搜索 -->
+    <!-- 工具栏：板块类型切换 + 刷新 + 搜索 -->
     <div class="mb-4 flex flex-wrap gap-3 items-center justify-between">
-      <div class="p-1 rounded-lg bg-gray-100 inline-flex dark:bg-gray-800">
-        <button
-          v-for="t in sectorTypes"
-          :key="t.value"
-          class="text-sm font-medium px-4 py-1.5 rounded-md transition-all"
-          :class="sectorType === t.value
-            ? 'bg-white text-primary shadow-sm dark:bg-gray-700 dark:text-white'
-            : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-          @click="sectorType = t.value"
-        >
-          {{ t.label }}
-        </button>
-      </div>
+      <SegmentedControl
+        v-model="sectorType"
+        :options="sectorTypes"
+        aria-label="板块类型"
+      />
 
       <div class="flex gap-2 items-center">
         <div class="relative">
@@ -133,7 +121,7 @@ watch(sectorCapitalData, (val) => {
         </div>
         <button
           v-if="isAdmin"
-          class="icon-btn p-2"
+          class="p-2 icon-btn"
           title="立即抓取板块主力快照（仅管理员）"
           :class="{ 'animate-spin': isSyncing }"
           :disabled="isSyncing"
@@ -142,7 +130,7 @@ watch(sectorCapitalData, (val) => {
           <div class="i-carbon-cloud-download" />
         </button>
         <button
-          class="icon-btn p-2"
+          class="p-2 icon-btn"
           title="刷新数据"
           :class="{ 'animate-spin': pending }"
           :disabled="pending"
@@ -414,5 +402,5 @@ watch(sectorCapitalData, (val) => {
         </div>
       </form>
     </Modal>
-  </div>
+  </PageShell>
 </template>

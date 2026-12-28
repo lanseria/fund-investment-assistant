@@ -1,4 +1,3 @@
-<!-- eslint-disable no-alert -->
 <script setup lang="ts">
 import type { DcaPlan } from '~/types/dcaPlan'
 import { anchorDayLabel, frequencyLabel } from '~~/shared/dcaPlan'
@@ -10,6 +9,7 @@ const props = defineProps<{
 }>()
 
 const store = useDcaPlanStore()
+const { confirm } = useConfirm()
 
 // 视图状态: null = 列表;'create' = 新建表单;DcaPlan = 编辑该计划
 const formState = ref<'create' | DcaPlan | null>(null)
@@ -65,8 +65,14 @@ async function toggleEnabled(plan: DcaPlan) {
 
 async function handleDelete(plan: DcaPlan) {
   const name = plan.fundName || plan.fundCode
-  if (!confirm(`确定删除「${name}」的定投计划吗？\n(已生成的待确认买入单不受影响)`))
+  if (!(await confirm({
+    title: '删除定投计划',
+    message: `确定删除「${name}」的定投计划吗？`,
+    impacts: ['已生成的待确认买入单不受影响'],
+    confirmLabel: '删除计划',
+  }))) {
     return
+  }
   await store.deletePlan(plan.id)
 }
 </script>
@@ -142,11 +148,11 @@ async function handleDelete(plan: DcaPlan) {
               >
                 <div :class="plan.enabled ? 'i-carbon-pause' : 'i-carbon-play'" />
               </button>
-              <button class="icon-btn" title="编辑计划" @click="openEdit(plan)">
-                <div i-carbon-edit />
+              <button class="icon-btn" title="编辑计划" aria-label="编辑定投计划" @click="openEdit(plan)">
+                <div i-carbon-edit aria-hidden="true" />
               </button>
-              <button class="icon-btn text-red-500" title="删除计划" @click="handleDelete(plan)">
-                <div i-carbon-trash-can />
+              <button class="text-red-500 icon-btn" title="删除计划" aria-label="删除定投计划" @click="handleDelete(plan)">
+                <div i-carbon-trash-can aria-hidden="true" />
               </button>
             </div>
           </div>

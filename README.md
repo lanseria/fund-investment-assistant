@@ -259,6 +259,10 @@ pnpm coverage
 
 ## 🎯 核心模块说明
 
+### 数据口径与术语
+
+总资产、持有收益、今日预估盈亏、累计亏损等金额指标的定义与公式见 [docs/glossary.md](./docs/glossary.md)。
+
 ### 用户认证
 
 使用 PASETO (v4.local + v4.public) 令牌机制，密钥存储在 Redis 中，Token 存储在 HttpOnly Cookie 中。

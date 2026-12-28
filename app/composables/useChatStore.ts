@@ -44,6 +44,9 @@ export const useChatStore = defineStore('chat', () => {
   const isStreaming = ref(false)
   const isLoadingSessions = ref(false)
   const isLoadingMessages = ref(false)
+  // 登出/切换账号时递增, 用于丢弃旧账号在途请求的结果
+  let generation = 0
+  let activeAbortController: AbortController | null = null
 
   // --- Actions ---
 
@@ -64,16 +67,20 @@ export const useChatStore = defineStore('chat', () => {
 
   /** 加载会话列表 */
   async function loadSessions() {
+    const gen = generation
     isLoadingSessions.value = true
     try {
       const data = await apiFetch<{ sessions: ChatSession[] }>('/api/chat/sessions/')
+      if (gen !== generation)
+        return
       sessions.value = data.sessions
     }
     catch (e: any) {
       console.error('[Chat] 加载会话列表失败:', e)
     }
     finally {
-      isLoadingSessions.value = false
+      if (gen === generation)
+        isLoadingSessions.value = false
     }
   }
 
@@ -95,18 +102,22 @@ export const useChatStore = defineStore('chat', () => {
   async function selectSession(sessionId: number) {
     if (currentSessionId.value === sessionId && messages.value.length > 0)
       return
+    const gen = generation
     currentSessionId.value = sessionId
     isLoadingMessages.value = true
     messages.value = []
     try {
       const data = await apiFetch<{ messages: any[] }>(`/api/chat/sessions/${sessionId}/messages`)
+      if (gen !== generation)
+        return
       messages.value = normalizeHistory(data.messages)
     }
     catch (e: any) {
       console.error('[Chat] 加载消息失败:', e)
     }
     finally {
-      isLoadingMessages.value = false
+      if (gen === generation)
+        isLoadingMessages.value = false
     }
   }
 
@@ -143,6 +154,7 @@ export const useChatStore = defineStore('chat', () => {
         return
     }
     const sessionId = currentSessionId.value!
+    const gen = generation
 
     // 1. 立即追加用户消息
     messages.value.push({ role: 'user', content: text })
@@ -155,6 +167,8 @@ export const useChatStore = defineStore('chat', () => {
     })
     messages.value.push(assistantMsg)
 
+    const controller = new AbortController()
+    activeAbortController = controller
     isStreaming.value = true
     try {
       const resp = await fetch(`/api/chat/sessions/${sessionId}/messages`, {
@@ -162,6 +176,7 @@ export const useChatStore = defineStore('chat', () => {
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ message: text }),
+        signal: controller.signal,
       })
 
       if (!resp.ok || !resp.body)
@@ -169,12 +184,15 @@ export const useChatStore = defineStore('chat', () => {
 
       // 解析 SSE 流
       await consumeSseStream(resp.body, (eventName, dataStr) => {
-        handleSseEvent(eventName, dataStr, assistantMsg)
+        if (gen === generation)
+          handleSseEvent(eventName, dataStr, assistantMsg)
       })
     }
     catch (e: any) {
-      assistantMsg.content += `\n\n❌ ${e?.message || '请求失败'}`
-      assistantMsg.isError = true
+      if (gen === generation) {
+        assistantMsg.content += `\n\n❌ ${e?.message || '请求失败'}`
+        assistantMsg.isError = true
+      }
     }
     finally {
       assistantMsg.streaming = false
@@ -183,9 +201,14 @@ export const useChatStore = defineStore('chat', () => {
         if (tc.pending)
           tc.pending = false
       })
-      isStreaming.value = false
-      // 刷新会话列表（标题/时间可能已变）
-      loadSessions()
+      if (activeAbortController === controller)
+        activeAbortController = null
+      // 只有仍属于当前登录会话时才更新全局状态, 防止登出后旧请求回写
+      if (gen === generation) {
+        isStreaming.value = false
+        // 刷新会话列表（标题/时间可能已变）
+        loadSessions()
+      }
     }
   }
 
@@ -340,6 +363,21 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
+  /** 清空用户维度状态(登出/切换账号时调用), 并中止在途流式请求 */
+  function reset() {
+    generation++
+    activeAbortController?.abort()
+    activeAbortController = null
+    sessions.value = []
+    currentSessionId.value = null
+    messages.value = []
+    isOpen.value = false
+    displayMode.value = 'panel'
+    isStreaming.value = false
+    isLoadingSessions.value = false
+    isLoadingMessages.value = false
+  }
+
   return {
     // state
     sessions,
@@ -358,6 +396,7 @@ export const useChatStore = defineStore('chat', () => {
     selectSession,
     deleteSession,
     sendMessage,
+    reset,
   }
 })
 

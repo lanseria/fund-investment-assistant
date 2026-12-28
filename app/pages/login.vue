@@ -19,15 +19,18 @@ function toggleDark() {
     : 'dark'
 }
 
-// 使用 VueUse 的 useLocalStorage 持久化状态
+// 只持久化用户名, 绝不把密码写入 localStorage
 const rememberMe = useLocalStorage('auth-remember', false)
 const savedUsername = useLocalStorage('auth-username', '')
-const savedPassword = useLocalStorage('auth-password', '')
 
-// 初始化时，如果开启了记住密码，则读取本地存储
+// 清理旧版本可能残留的明文密码
+if (import.meta.client)
+  localStorage.removeItem('auth-password')
+
+// 初始化时，如果勾选了"记住用户名"，则回填用户名(密码始终由用户本次输入)
 const credentials = reactive({
   username: rememberMe.value ? savedUsername.value : '',
-  password: rememberMe.value ? savedPassword.value : '',
+  password: '',
 })
 
 const isLoading = ref(false)
@@ -51,14 +54,12 @@ async function handleLogin() {
   try {
     await authStore.login(credentials)
 
-    // 登录成功后，根据是否勾选“记住我”来更新本地存储
+    // 登录成功后，根据是否勾选“记住用户名”来更新本地存储(不保存密码)
     if (rememberMe.value) {
       savedUsername.value = credentials.username
-      savedPassword.value = credentials.password
     }
     else {
       savedUsername.value = ''
-      savedPassword.value = ''
     }
 
     // 成功后，全局中间件会自动处理跳转
@@ -253,14 +254,14 @@ async function handleLogin() {
               </div>
             </div>
 
-            <!-- 记住密码选项 -->
+            <!-- 记住用户名选项 -->
             <label class="text-sm text-gray-600 flex gap-2 cursor-pointer select-none items-center dark:text-gray-400">
               <input
                 v-model="rememberMe"
                 type="checkbox"
                 class="accent-primary border-gray-300 rounded h-4 w-4 cursor-pointer dark:border-gray-600"
               >
-              记住账号密码
+              记住用户名
             </label>
 
             <!-- 错误信息提示 -->

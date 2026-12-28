@@ -1,6 +1,6 @@
-/* eslint-disable no-alert */
 import type { Holding, HoldingSummary } from '~/types/holding'
 import { acceptHMRUpdate, defineStore } from 'pinia'
+import { getErrorMessage } from '~/utils/api'
 
 export const useHoldingStore = defineStore('holding', () => {
   // --- State ---
@@ -76,8 +76,20 @@ export const useHoldingStore = defineStore('holding', () => {
   function stopSseUpdates() {
     if (sse) {
       sse.close()
+      sse = null
       console.warn('[SSE] Connection closed by store action.')
     }
+    sseStatus.value = 'CLOSED'
+  }
+
+  /** 清空用户维度状态(登出/切换账号时调用) */
+  function reset() {
+    stopSseUpdates()
+    holdings.value = []
+    summary.value = null
+    isLoading.value = false
+    isRefreshing.value = false
+    sseStatus.value = 'CLOSED'
   }
 
   /**
@@ -160,7 +172,7 @@ export const useHoldingStore = defineStore('holding', () => {
     }
     catch (error: any) {
       console.error('刷新估值失败:', error)
-      alert(`刷新失败: ${error.data?.statusMessage || error.message}`)
+      useToast().error(`刷新失败: ${getErrorMessage(error)}`)
     }
     finally {
       isRefreshing.value = false
@@ -190,7 +202,7 @@ export const useHoldingStore = defineStore('holding', () => {
     }
     catch (error) {
       console.error('导出数据失败:', error)
-      alert('导出失败，请查看控制台！')
+      useToast().error('导出失败，请稍后重试')
     }
   }
 
@@ -215,8 +227,8 @@ export const useHoldingStore = defineStore('holding', () => {
     }
     catch (error: any) {
       console.error('导入数据失败:', error)
-      const detail = error.data?.detail || '发生未知错误'
-      alert(`导入失败: ${detail}`)
+      const detail = error.data?.detail || getErrorMessage(error)
+      useToast().error(`导入失败: ${detail}`)
       throw error
     }
     finally {
@@ -239,8 +251,7 @@ export const useHoldingStore = defineStore('holding', () => {
     }
     catch (error: any) {
       console.error('提交交易失败:', error)
-      const detail = error.data?.statusMessage || '发生未知错误'
-      alert(`交易提交失败: ${detail}`)
+      useToast().error(`交易提交失败: ${getErrorMessage(error)}`)
       throw error
     }
   }
@@ -258,8 +269,7 @@ export const useHoldingStore = defineStore('holding', () => {
     }
     catch (error: any) {
       console.error('提交转换失败:', error)
-      const detail = error.data?.statusMessage || '发生未知错误'
-      alert(`转换提交失败: ${detail}`)
+      useToast().error(`转换提交失败: ${getErrorMessage(error)}`)
       throw error
     }
   }
@@ -274,8 +284,7 @@ export const useHoldingStore = defineStore('holding', () => {
     }
     catch (error: any) {
       console.error('撤销交易失败:', error)
-      const detail = error.data?.statusMessage || '发生未知错误'
-      alert(`撤销失败: ${detail}`)
+      useToast().error(`撤销失败: ${getErrorMessage(error)}`)
       throw error
     }
   }
@@ -289,13 +298,12 @@ export const useHoldingStore = defineStore('holding', () => {
       const result = await apiFetch(`/api/fund/holdings/${code}/run-strategies`, {
         method: 'POST',
       })
-      alert(`策略分析完成！\n成功: ${result.success}, 失败: ${result.failed}`)
+      useToast().success(`策略分析完成！成功: ${result.success}, 失败: ${result.failed}`)
       return result
     }
     catch (error: any) {
       console.error(`为基金 ${code} 执行策略分析失败:`, error)
-      const detail = error.data?.statusMessage || '发生未知错误'
-      alert(`执行失败: ${detail}`)
+      useToast().error(`执行失败: ${getErrorMessage(error)}`)
       throw error
     }
   }
@@ -309,13 +317,12 @@ export const useHoldingStore = defineStore('holding', () => {
       const result = await apiFetch(`/api/fund/holdings/${code}/sync-history`, {
         method: 'POST',
       })
-      alert(result.message)
+      useToast().success(result.message)
       return result
     }
     catch (error: any) {
       console.error(`同步基金 ${code} 历史数据失败:`, error)
-      const detail = error.data?.statusMessage || '发生未知错误'
-      alert(`同步失败: ${detail}`)
+      useToast().error(`同步失败: ${getErrorMessage(error)}`)
       throw error
     }
   }
@@ -345,6 +352,7 @@ export const useHoldingStore = defineStore('holding', () => {
     submitTrade,
     deleteTransaction,
     submitConversion,
+    reset,
   }
 })
 

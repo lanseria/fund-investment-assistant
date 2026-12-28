@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { FundProfitRow, FundProfitsData } from '~/types/profit'
-import EmptyState from '~/components/EmptyState.vue'
 import StatCard from '~/components/StatCard.vue'
 import { appName } from '~/constants'
 import { formatChange, formatCurrency, getChangeColorClass } from '~/utils/format'
@@ -9,7 +8,7 @@ useHead({
   title: `基金收益总览 - ${appName}`,
 })
 
-const { data, pending, error } = useAsyncData<FundProfitsData>(
+const { data, pending, error, refresh } = useAsyncData<FundProfitsData>(
   'fund-profits',
   () => apiFetch('/api/user/fund-profits'),
 )
@@ -107,134 +106,100 @@ const statusFilters = [
 </script>
 
 <template>
-  <div class="mx-auto p-4 max-w-6xl lg:p-8 sm:p-6">
-    <header class="mb-6 flex gap-2 items-center">
-      <NuxtLink to="/" class="btn-icon p-2 rounded-full transition-colors hover:bg-gray-200 dark:hover:bg-gray-700">
-        <div i-carbon-arrow-left text-xl />
-      </NuxtLink>
-      <h1 class="text-2xl font-bold sm:text-3xl">
-        基金收益总览
-      </h1>
-    </header>
-
-    <div v-if="pending" class="py-20 flex justify-center">
-      <div i-carbon-circle-dash class="text-4xl text-primary animate-spin" />
-    </div>
-
-    <EmptyState
-      v-else-if="error"
-      icon="i-carbon-warning-alt"
-      message="加载失败"
-      :description="error.message"
+  <PageShell>
+    <PageHeader
+      title="基金收益总览"
+      back-to="/"
+      back-label="返回持仓首页"
     />
 
-    <EmptyState
-      v-else-if="!data || data.funds.length === 0"
-      icon="i-carbon-chart-line"
-      message="暂无基金收益数据"
-      description="完成第一笔交易确认或导入持仓后，将在此展示所有基金的收益情况"
-    />
+    <AsyncState
+      :pending="pending"
+      :error="error"
+      :empty="!data || data.funds.length === 0"
+      empty-icon="i-carbon-chart-line"
+      empty-message="暂无基金收益数据"
+      empty-description="完成第一笔交易确认或导入持仓后，将在此展示所有基金的收益情况"
+      @retry="refresh"
+    >
+      <div v-if="data" class="space-y-6">
+        <!-- 1. 汇总指标 -->
+        <div class="p-4 card gap-4 grid grid-cols-2 md:grid-cols-3">
+          <StatCard
+            label="涉及基金"
+            :value="data.summary.fundCount"
+            :hint="`持有中 ${data.summary.heldCount} · 已清仓 ${data.summary.soldCount}`"
+          />
+          <StatCard label="持有市值合计" :value="formatCurrency(data.summary.totalHoldingAmount)" />
+          <StatCard label="累计收益合计" :value="formatCurrency(data.summary.totalProfit)" :colored="true" />
+        </div>
 
-    <div v-else class="space-y-6">
-      <!-- 1. 汇总指标 -->
-      <div class="p-4 card gap-4 grid grid-cols-2 md:grid-cols-3">
-        <StatCard
-          label="涉及基金"
-          :value="data.summary.fundCount"
-          :hint="`持有中 ${data.summary.heldCount} · 已清仓 ${data.summary.soldCount}`"
+        <!-- 2. 状态筛选 -->
+        <SegmentedControl
+          :model-value="statusFilter"
+          :options="statusFilters"
+          aria-label="基金状态筛选"
+          @update:model-value="setStatus"
         />
-        <StatCard label="持有市值合计" :value="formatCurrency(data.summary.totalHoldingAmount)" />
-        <StatCard label="累计收益合计" :value="formatCurrency(data.summary.totalProfit)" :colored="true" />
-      </div>
 
-      <!-- 2. 状态筛选 -->
-      <div class="flex flex-wrap gap-2">
-        <button
-          v-for="f in statusFilters"
-          :key="f.value"
-          class="text-xs px-3 py-1.5 rounded-md transition-colors"
-          :class="statusFilter === f.value ? 'bg-primary text-white' : 'bg-gray-100 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'"
-          @click="setStatus(f.value)"
-        >
-          {{ f.label }}
-        </button>
-      </div>
-
-      <!-- 3. 基金收益表（点击表头排序） -->
-      <div class="card overflow-hidden">
-        <div class="overflow-x-auto">
+        <!-- 3. 基金收益表（点击表头排序） -->
+        <TableShell>
           <table class="text-left min-w-220 w-full table-fixed">
             <thead class="border-b bg-gray-50 dark:border-gray-700 dark:bg-gray-700/50">
               <tr>
-                <th
-                  class="text-sm text-gray-600 font-semibold p-4 w-60 cursor-pointer select-none dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                  @click="setSort('name')"
-                >
-                  基金名称
-                  <span v-if="sortKey === 'name'" class="ml-1 align-middle inline-block">
-                    <div v-if="sortOrder === 'asc'" i-carbon-arrow-up />
-                    <div v-else i-carbon-arrow-down />
-                  </span>
-                </th>
-
-                <th
-                  class="text-sm text-gray-600 font-semibold p-4 text-right w-36 cursor-pointer select-none dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                <SortableTh
+                  sort-key="name"
+                  label="基金名称"
+                  :active-key="sortKey"
+                  :order="sortOrder"
+                  align="left"
+                  width-class="w-60"
+                  @sort="setSort"
+                />
+                <SortableTh
+                  sort-key="holdingAmount"
+                  label="持有金额"
+                  :active-key="sortKey"
+                  :order="sortOrder"
+                  width-class="w-36"
                   title="份额 × 最新已确认净值"
-                  @click="setSort('holdingAmount')"
-                >
-                  持有金额
-                  <span v-if="sortKey === 'holdingAmount'" class="ml-1 align-middle inline-block">
-                    <div v-if="sortOrder === 'asc'" i-carbon-arrow-up />
-                    <div v-else i-carbon-arrow-down />
-                  </span>
-                </th>
-
-                <th
-                  class="text-sm text-gray-600 font-semibold p-4 text-right w-32 cursor-pointer select-none dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  @sort="setSort"
+                />
+                <SortableTh
+                  sort-key="dayProfit"
+                  label="日收益"
+                  :active-key="sortKey"
+                  :order="sortOrder"
+                  width-class="w-32"
                   title="盘中为今日估算收益(标'估');净值确认后为最近确认日收益 = 份额 × (最新净值 - 前一净值)"
-                  @click="setSort('dayProfit')"
-                >
-                  日收益
-                  <span v-if="sortKey === 'dayProfit'" class="ml-1 align-middle inline-block">
-                    <div v-if="sortOrder === 'asc'" i-carbon-arrow-up />
-                    <div v-else i-carbon-arrow-down />
-                  </span>
-                </th>
-
-                <th
-                  class="text-sm text-gray-600 font-semibold p-4 text-right w-36 cursor-pointer select-none dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  @sort="setSort"
+                />
+                <SortableTh
+                  sort-key="holdingProfitRate"
+                  label="持有收益 / 收益率"
+                  :active-key="sortKey"
+                  :order="sortOrder"
+                  width-class="w-36"
                   title="持有收益 = 持有金额 - 持有成本;按收益率排序"
-                  @click="setSort('holdingProfitRate')"
-                >
-                  持有收益 / 收益率
-                  <span v-if="sortKey === 'holdingProfitRate'" class="ml-1 align-middle inline-block">
-                    <div v-if="sortOrder === 'asc'" i-carbon-arrow-up />
-                    <div v-else i-carbon-arrow-down />
-                  </span>
-                </th>
-
-                <th
-                  class="text-sm text-gray-600 font-semibold p-4 text-right w-32 cursor-pointer select-none dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  @sort="setSort"
+                />
+                <SortableTh
+                  sort-key="totalProfit"
+                  label="累计收益"
+                  :active-key="sortKey"
+                  :order="sortOrder"
+                  width-class="w-32"
                   title="累计收益 = 持有收益 + 已落袋盈亏;已清仓基金即其历史全部落袋盈亏"
-                  @click="setSort('totalProfit')"
-                >
-                  累计收益
-                  <span v-if="sortKey === 'totalProfit'" class="ml-1 align-middle inline-block">
-                    <div v-if="sortOrder === 'asc'" i-carbon-arrow-up />
-                    <div v-else i-carbon-arrow-down />
-                  </span>
-                </th>
-
-                <th
-                  class="text-sm text-gray-600 font-semibold p-4 text-right w-28 cursor-pointer select-none dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                  @click="setSort('lastTradeDate')"
-                >
-                  最近交易
-                  <span v-if="sortKey === 'lastTradeDate'" class="ml-1 align-middle inline-block">
-                    <div v-if="sortOrder === 'asc'" i-carbon-arrow-up />
-                    <div v-else i-carbon-arrow-down />
-                  </span>
-                </th>
+                  @sort="setSort"
+                />
+                <SortableTh
+                  sort-key="lastTradeDate"
+                  label="最近交易"
+                  :active-key="sortKey"
+                  :order="sortOrder"
+                  width-class="w-28"
+                  @sort="setSort"
+                />
               </tr>
             </thead>
 
@@ -302,13 +267,13 @@ const statusFilters = [
               </tr>
             </tbody>
           </table>
-        </div>
-      </div>
+        </TableShell>
 
-      <!-- 口径说明 -->
-      <p class="text-xs text-gray-400 leading-5">
-        口径说明：持有金额、持有收益按最新已确认净值计算；日收益盘中为今日估算值（标"估"），净值确认后为最近确认日收益；累计收益 = 持有收益 + 已落袋盈亏，已清仓基金即其历史全部落袋盈亏。部分历史份额（如手工导入、直接清仓）无对应交易记录，落袋盈亏按当前成本价近似。
-      </p>
-    </div>
-  </div>
+        <!-- 口径说明 -->
+        <p class="text-xs text-gray-400 leading-5">
+          口径说明：持有金额、持有收益按最新已确认净值计算；日收益盘中为今日估算值（标"估"），净值确认后为最近确认日收益；累计收益 = 持有收益 + 已落袋盈亏，已清仓基金即其历史全部落袋盈亏。部分历史份额（如手工导入、直接清仓）无对应交易记录，落袋盈亏按当前成本价近似。
+        </p>
+      </div>
+    </AsyncState>
+  </PageShell>
 </template>

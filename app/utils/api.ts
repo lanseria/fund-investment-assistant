@@ -36,9 +36,12 @@ async function apiFetchInner<T, R extends ResponseType>(
   }
   catch (error: any) {
     const status = error?.response?.status ?? error?.status ?? error?.statusCode
-    // 登录/刷新/登出自身的 401 属于正常业务结果(如密码错误),不做刷新重试
-    const isAuthRoute = String(request).includes('/api/auth/')
-    if (status !== 401 || isAuthRoute || !allowRetry)
+    // 登录/刷新/登出自身的 401 属于正常业务结果(如密码错误),不做刷新重试;
+    // /api/auth/me 的 401 说明 access token 过期, 需要先用 refresh token 续期后重试
+    const requestUrl = String(request)
+    const isNoRefreshAuthRoute = ['/api/auth/login', '/api/auth/refresh', '/api/auth/logout']
+      .some(route => requestUrl.startsWith(route))
+    if (status !== 401 || isNoRefreshAuthRoute || !allowRetry)
       throw error
 
     try {
@@ -67,4 +70,15 @@ export function apiFetch<T = any, R extends ResponseType = 'json'>(
   options?: FetchOptions<R>,
 ): Promise<MappedResponseType<R, T>> {
   return apiFetchInner<T, R>(request, options ?? {}, true)
+}
+
+/** 统一提取接口错误文案(兼容 statusMessage / message / ofetch 错误结构) */
+export function getErrorMessage(error: unknown, fallback = '操作失败'): string {
+  const e = error as any
+  return e?.data?.statusMessage
+    || e?.data?.message
+    || e?.response?._data?.statusMessage
+    || e?.response?._data?.message
+    || e?.message
+    || fallback
 }

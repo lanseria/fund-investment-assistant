@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm'
-import { bigint, bigserial, boolean, date, integer, jsonb, numeric, pgSchema, primaryKey, real, text, timestamp, unique, varchar } from 'drizzle-orm/pg-core'
+import { bigint, bigserial, boolean, date, index, integer, jsonb, numeric, pgSchema, primaryKey, real, text, timestamp, unique, varchar } from 'drizzle-orm/pg-core'
 
 // 使用 'fund_app' 作为 schema 名称
 export const fundSchema = pgSchema('fund_app')
@@ -52,6 +52,14 @@ export const users = fundSchema.table('users', {
   aiSystemPrompt: text('ai_system_prompt'),
   /** 账户可用现金余额 (用于买入扣款和卖出回款) */
   availableCash: numeric('available_cash', { precision: 18, scale: 4 }).default('0').notNull(),
+  /**
+   * 历史累计亏损基数 (正数=亏损, 负数=盈利)
+   * 用户每次录入的是"累计亏损"总额(含历史), 后端按
+   * 历史亏损 = 累计亏损 - 当前持仓亏损 = 累计亏损 + 当前持仓累计持有收益 反推后存这里;
+   * 当前持仓累计持有收益 = Σ(份额 × 最新确认净值 - 份额 × 成本价), 即持仓列表"持有收益"合计;
+   * 展示时再动态合成 累计亏损 = 历史亏损 + 当前持仓亏损。
+   */
+  historicalLoss: numeric('historical_loss', { precision: 18, scale: 4 }).default('0').notNull(),
   /** API Token (SHA-256 哈希存储，用于 MCP Bearer 认证) */
   apiToken: text('api_token').unique(),
   /** 用户创建时间 */
@@ -178,6 +186,11 @@ export const strategySignals = fundSchema.table('strategy_signals', {
   metrics: jsonb('metrics').notNull(),
   /** 信号记录的创建时间 */
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+}, (table) => {
+  return {
+    // 持仓分析按 fundCode + strategyName 取最新一条
+    idxStrategyLookup: index('idx_strategy_signals_lookup').on(table.fundCode, table.strategyName, table.latestDate),
+  }
 })
 
 /**
@@ -256,6 +269,13 @@ export const fundTransactions = fundSchema.table('fund_transactions', {
   confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
   /** 创建时间 */
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+}, (table) => {
+  return {
+    // 用户交易查询：按用户 + 状态 + 日期；结算任务按状态 + 日期扫 pending
+    idxTxUserStatusDate: index('idx_fund_transactions_user_status_date').on(table.userId, table.status, table.orderDate),
+    idxTxStatusDate: index('idx_fund_transactions_status_order_date').on(table.status, table.orderDate),
+    idxTxFundDate: index('idx_fund_transactions_fund_code_order_date').on(table.fundCode, table.orderDate),
+  }
 })
 
 /**
@@ -289,6 +309,11 @@ export const dcaPlans = fundSchema.table('dca_plans', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
   /** 更新时间 */
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
+}, (table) => {
+  return {
+    // 定投任务按 enabled + nextExecutionDate 扫描到期计划
+    idxDcaEnabledNext: index('idx_dca_plans_enabled_next_date').on(table.enabled, table.nextExecutionDate),
+  }
 })
 
 /**
@@ -398,6 +423,11 @@ export const aiExecutionLogs = fundSchema.table('ai_execution_logs', {
   response: text('response').notNull(),
   /** 创建时间 */
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+}, (table) => {
+  return {
+    // AI 日志按用户 + 日期查询
+    idxAiLogsUserDate: index('idx_ai_execution_logs_user_date').on(table.userId, table.date),
+  }
 })
 
 /**
@@ -457,6 +487,8 @@ export const sectorCapitalHistory = fundSchema.table('sector_capital_daily', {
   return {
     // 确保同一天同一个板块只有一条记录
     unqDateSectorCode: unique('unq_date_sector_code').on(table.date, table.sectorCode),
+    // 按项目板块(value)取历史序列
+    idxSectorDictDate: index('idx_sector_capital_dict_date').on(table.dictValue, table.date),
   }
 })
 
@@ -555,6 +587,11 @@ export const chatMessages = fundSchema.table('chat_messages', {
   isError: boolean('is_error').default(false).notNull(),
   /** 创建时间 */
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+}, (table) => {
+  return {
+    // 消息按会话 + 时间排序
+    idxChatMessagesSessionCreated: index('idx_chat_messages_session_created').on(table.sessionId, table.createdAt),
+  }
 })
 
 /**

@@ -45,6 +45,8 @@ onUnmounted(() => {
   <AiChatWidget v-if="authStore.isAuthenticated" />
   <!-- 全局 Toast 通知容器 -->
   <ToastContainer />
+  <!-- 全局确认框宿主 (useConfirm) -->
+  <ConfirmHost />
 </template>
 
 <style>
@@ -58,5 +60,34 @@ body,
 
 html.dark {
   color-scheme: dark;
+}
+
+/* 细滚动条（AI 消息区 / 会话列表 / 工具结果等，供子组件共用） */
+.nice-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(0 0 0 / 20%) transparent;
+}
+.nice-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.nice-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.nice-scroll::-webkit-scrollbar-thumb {
+  background: rgb(0 0 0 / 15%);
+  border-radius: 9999px;
+}
+.nice-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgb(0 0 0 / 25%);
+}
+.dark .nice-scroll {
+  scrollbar-color: rgb(255 255 255 / 20%) transparent;
+}
+.dark .nice-scroll::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 15%);
+}
+.dark .nice-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 25%);
 }
 </style>

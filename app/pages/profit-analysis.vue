@@ -10,7 +10,7 @@ useHead({
   title: `收益明细 - ${appName}`,
 })
 
-const { data, pending, error } = useAsyncData<ProfitAnalysisData>(
+const { data, pending, error, refresh } = useAsyncData<ProfitAnalysisData>(
   'profit-analysis',
   () => apiFetch('/api/user/profit-analysis'),
 )
@@ -24,6 +24,7 @@ const rangeFilters = [
   { label: '全部', days: 0 }, // 0 表示全部
 ]
 const activeRange = ref(0) // 默认全部
+const rangeOptions = rangeFilters.map((f, i) => ({ label: f.label, value: i }))
 
 const filteredHistory = computed(() => {
   if (!data.value?.history)
@@ -55,64 +56,47 @@ const totalProfitRate = computed(() => data.value?.summary.totalProfitRate ?? 0)
 </script>
 
 <template>
-  <div class="mx-auto p-4 max-w-6xl lg:p-8 sm:p-6">
-    <header class="mb-6 flex gap-2 items-center">
-      <NuxtLink to="/" class="btn-icon p-2 rounded-full transition-colors hover:bg-gray-200 dark:hover:bg-gray-700">
-        <div i-carbon-arrow-left text-xl />
-      </NuxtLink>
-      <h1 class="text-2xl font-bold sm:text-3xl">
-        收益明细
-      </h1>
-    </header>
-
-    <div v-if="pending" class="py-20 flex justify-center">
-      <div i-carbon-circle-dash class="text-4xl text-primary animate-spin" />
-    </div>
-
-    <EmptyState
-      v-else-if="error"
-      icon="i-carbon-warning-alt"
-      message="加载失败"
-      :description="error.message"
+  <PageShell>
+    <PageHeader
+      title="收益明细"
+      back-to="/"
+      back-label="返回持仓首页"
     />
 
-    <EmptyState
-      v-else-if="!data || data.history.length === 0"
-      icon="i-carbon-chart-line"
-      message="暂无收益数据"
-      description="完成第一笔交易确认后，将在此展示收益分析"
-    />
+    <AsyncState
+      :pending="pending"
+      :error="error"
+      :empty="!data || data.history.length === 0"
+      empty-icon="i-carbon-chart-line"
+      empty-message="暂无收益数据"
+      empty-description="完成第一笔交易确认后，将在此展示收益分析"
+      @retry="refresh"
+    >
+      <div v-if="data" class="space-y-6">
+        <!-- 1. 收益总览（升级：含累计盈亏额 + 累计收益率） -->
+        <div class="p-4 card gap-4 grid grid-cols-2 md:grid-cols-4">
+          <StatCard label="当前总资产" :value="formatCurrency(data.summary.totalAssets)" />
+          <StatCard label="累计盈亏" :value="formatCurrency(totalProfit)" :colored="true" />
+          <StatCard label="累计收益率" :value="`${totalProfitRate > 0 ? '+' : ''}${totalProfitRate.toFixed(2)}%`" :colored="true" />
+          <StatCard label="昨日收益" :value="formatCurrency(data.summary.yesterdayProfit)" :colored="true" />
+        </div>
 
-    <div v-else class="space-y-6">
-      <!-- 1. 收益总览（升级：含累计盈亏额 + 累计收益率） -->
-      <div class="p-4 card gap-4 grid grid-cols-2 md:grid-cols-4">
-        <StatCard label="当前总资产" :value="formatCurrency(data.summary.totalAssets)" />
-        <StatCard label="累计盈亏" :value="formatCurrency(totalProfit)" :colored="true" />
-        <StatCard label="累计收益率" :value="`${totalProfitRate > 0 ? '+' : ''}${totalProfitRate.toFixed(2)}%`" :colored="true" />
-        <StatCard label="昨日收益" :value="formatCurrency(data.summary.yesterdayProfit)" :colored="true" />
+        <!-- 2. 风险指标（新增） -->
+        <ProfitRiskCard :metrics="metrics" />
+
+        <!-- 3. 时间范围筛选 -->
+        <SegmentedControl
+          v-model="activeRange"
+          :options="rangeOptions"
+          aria-label="时间范围"
+        />
+
+        <!-- 4. 曲线图（基于筛选后数据） -->
+        <ProfitChart :history="filteredHistory" />
+
+        <!-- 5. 收益日历 -->
+        <ProfitCalendar :calendar-data="data.calendar" />
       </div>
-
-      <!-- 2. 风险指标（新增） -->
-      <ProfitRiskCard :metrics="metrics" />
-
-      <!-- 3. 时间范围筛选 -->
-      <div class="flex flex-wrap gap-2">
-        <button
-          v-for="(f, i) in rangeFilters"
-          :key="i"
-          class="text-xs px-3 py-1.5 rounded-md transition-colors"
-          :class="activeRange === i ? 'bg-primary text-white' : 'bg-gray-100 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'"
-          @click="activeRange = i"
-        >
-          {{ f.label }}
-        </button>
-      </div>
-
-      <!-- 4. 曲线图（基于筛选后数据） -->
-      <ProfitChart :history="filteredHistory" />
-
-      <!-- 5. 收益日历 -->
-      <ProfitCalendar :calendar-data="data.calendar" />
-    </div>
-  </div>
+    </AsyncState>
+  </PageShell>
 </template>

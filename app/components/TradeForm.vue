@@ -1,9 +1,8 @@
-<!-- eslint-disable no-alert -->
 <script setup lang="ts">
 import type { FundFees } from '~/types/holding'
 import BigNumber from 'bignumber.js'
-import { differenceInDays, format, parseISO } from 'date-fns'
-import { matchRateForHoldingDays } from '~~/shared/redemptionFee'
+import { format } from 'date-fns'
+import { estimateRedemptionFee } from '~~/shared/redemptionFeeEstimate'
 
 const props = defineProps<{
   fundCode: string
@@ -21,6 +20,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits(['submit', 'cancel'])
+const { confirm } = useConfirm()
 
 const defaultDate = format(new Date(), 'yyyy-MM-dd')
 
@@ -30,124 +30,20 @@ const formData = reactive({
   shares: null as number | null, // 卖出份额
 })
 
-const rateTiers = computed(() => props.fees?.redemptionFees ?? null)
-
-// 赎回费估算的单一费率档明细
-interface FeeTierBreakdown {
-  rate: number // 费率数值(如 1.5)
-  shares: number // 该档份额
-  fee: number // 该档预估费用
-}
-
-/**
- * 按真实赎回费阶梯,基于 FIFO 估算本次卖出各档份额与费用。
- * 注意:recentTransactions 仅有最近 7 笔,此结果为「估算」,实际以确认时后端计算为准。
- */
-const feeAnalysis = computed(() => {
-  const empty = {
-    tiers: [] as FeeTierBreakdown[],
-    totalFee: 0,
-    totalFeeedShares: 0,
-    safeShares: 0,
-  }
-  if (props.type !== 'sell' || !formData.date)
-    return empty
-
-  const sellDate = parseISO(formData.date)
-  const tiers = rateTiers.value
-
-  // 估算净值:用市值/份额,无则按 1.0
-  const estimatedNav = props.currentMarketValue && props.currentShares
-    ? props.currentMarketValue / props.currentShares
-    : 1.0
-
-  // 重建 FIFO 买入批次队列(仅基于可见的近期交易,按时间正序)
-  const buyLots = (props.recentTransactions || [])
-    .filter(t => (t.type === 'buy' || t.type === 'convert_in') && Number(t.shares) > 0)
-    .map(t => ({
-      date: t.date,
-      shares: Number(t.shares),
-    }))
-    .sort((a, b) => parseISO(a.date).getTime() - parseISO(b.date).getTime())
-
-  // 若无可见买入记录但有持仓,无法估算,直接返回空
-  if (buyLots.length === 0)
-    return empty
-
-  let sharesToSell = new BigNumber(formData.shares || 0)
-  const tierMap = new Map<number, { shares: BigNumber, fee: BigNumber }>()
-  let safeShares = new BigNumber(0)
-
-  for (const lot of buyLots) {
-    if (sharesToSell.lte(0))
-      break
-
-    const take = BigNumber.min(lot.shares, sharesToSell)
-    const diffDays = differenceInDays(sellDate, parseISO(lot.date))
-
-    if (tiers && tiers.length > 0) {
-      // 有阶梯:按持有天数匹配档位
-      const matchedRate = matchRateForHoldingDays(tiers, diffDays)
-      const rate = matchedRate !== null
-        ? matchedRate
-        : 0 // 未命中视为免赎回费
-      if (rate > 0) {
-        const item = tierMap.get(rate) || {
-          shares: new BigNumber(0),
-          fee: new BigNumber(0),
-        }
-        item.shares = item.shares.plus(take)
-        item.fee = item.fee.plus(take.multipliedBy(estimatedNav).multipliedBy(rate / 100))
-        tierMap.set(rate, item)
-      }
-      else {
-        safeShares = safeShares.plus(take)
-      }
-    }
-    else {
-      // 无阶梯数据:回退硬编码(<7天 1.5%)
-      if (diffDays < 7) {
-        const rate = 1.5
-        const item = tierMap.get(rate) || {
-          shares: new BigNumber(0),
-          fee: new BigNumber(0),
-        }
-        item.shares = item.shares.plus(take)
-        item.fee = item.fee.plus(take.multipliedBy(estimatedNav).multipliedBy(0.015))
-        tierMap.set(rate, item)
-      }
-      else {
-        safeShares = safeShares.plus(take)
-      }
-    }
-
-    sharesToSell = sharesToSell.minus(take)
-  }
-
-  // 聚合各档(按费率降序排列)
-  const tierBreakdown: FeeTierBreakdown[] = [
-    ...tierMap.entries(),
-  ]
-    .map(([rate, v]) => ({
-      rate,
-      shares: v.shares.toNumber(),
-      fee: v.fee.toNumber(),
-    }))
-    .sort((a, b) => b.rate - a.rate)
-
-  const totalFee = tierBreakdown.reduce((sum, t) => sum + t.fee, 0)
-  const totalFeeedShares = tierBreakdown.reduce((sum, t) => sum + t.shares, 0)
-
-  return {
-    tiers: tierBreakdown,
-    totalFee,
-    totalFeeedShares,
-    safeShares: safeShares.toNumber(),
-  }
-})
+// 按真实赎回费阶梯 + FIFO 估算本次卖出各档份额与费用（与共用纯函数保持同口径）
+const feeAnalysis = computed(() => estimateRedemptionFee({
+  sellDate: formData.date,
+  sharesToSell: props.type === 'sell'
+    ? (formData.shares ?? 0)
+    : 0,
+  recentTransactions: props.recentTransactions,
+  fees: props.fees,
+  currentShares: props.currentShares,
+  currentMarketValue: props.currentMarketValue,
+}))
 
 // 是否存在需收费份额
-const hasFee = computed(() => feeAnalysis.value.totalFeeedShares > 0.0001)
+const hasFee = computed(() => feeAnalysis.value.totalFeeShares > 0.0001)
 
 // 快捷比例按钮 (仅卖出)
 const sellRatios = [
@@ -185,7 +81,7 @@ const canSubmit = computed(() => {
   }
 })
 
-function handleSubmit() {
+async function handleSubmit() {
   if (canSubmit.value) {
     // 赎回费二次确认(有需收费份额时)
     if (hasFee.value) {
@@ -193,8 +89,14 @@ function handleSubmit() {
       const detailStr = feeAnalysis.value.tiers
         .map(t => `${t.shares.toFixed(2)}份×${t.rate}%`)
         .join('、')
-      if (!confirm(`⚠️ 赎回费提示：本次卖出中约 ${detailStr} 将产生赎回费。\n\n预计赎回费合计约 ¥${feeStr}。\n\n(估算,实际以确认时计算为准)\n\n确定要继续吗？`))
+      if (!(await confirm({
+        title: '赎回费提示',
+        message: `本次卖出中约 ${detailStr} 将产生赎回费，预计赎回费合计约 ¥${feeStr}。`,
+        impacts: ['估算值，实际以确认时计算为准'],
+        confirmLabel: '继续卖出',
+      }))) {
         return
+      }
     }
 
     emit('submit', {

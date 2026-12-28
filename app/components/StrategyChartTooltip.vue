@@ -8,11 +8,12 @@ import { apiFetch } from '~/utils/api'
 const props = defineProps<{
   fundCode: string
   strategyKey: string
+  targetUserId?: number | null
 }>()
 
 // 1. 获取全量数据，不再传递 start_date 参数
 const { data: chartData, pending, error } = useAsyncData(
-  `strategy-tooltip-${props.fundCode}-${props.strategyKey}`,
+  `strategy-tooltip-${props.fundCode}-${props.strategyKey}-${props.targetUserId ?? 'me'}`,
   async () => {
     if (props.strategyKey === 'rsi') {
       return await apiFetch<RsiChartData>(`/api/charts/rsi/${props.fundCode}`)
@@ -22,6 +23,9 @@ const { data: chartData, pending, error } = useAsyncData(
         params: {
           strategy: props.strategyKey,
           ma: [5, 20, 120],
+          ...(props.targetUserId
+            ? { userId: props.targetUserId }
+            : {}),
         },
       })
     }
@@ -30,6 +34,7 @@ const { data: chartData, pending, error } = useAsyncData(
     watch: [
       () => props.fundCode,
       () => props.strategyKey,
+      () => props.targetUserId,
     ],
   },
 )

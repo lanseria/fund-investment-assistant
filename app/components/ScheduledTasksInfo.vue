@@ -51,8 +51,8 @@ const group = computed(() => TASK_GROUPS[props.scope])
 </script>
 
 <template>
-  <button class="icon-btn" title="定时任务说明" @click="isModalOpen = true">
-    <div class="i-carbon-timer text-lg" />
+  <button class="icon-btn" title="定时任务说明" aria-label="定时任务说明" @click="isModalOpen = true">
+    <div class="i-carbon-timer text-lg" aria-hidden="true" />
   </button>
 
   <Modal v-model="isModalOpen" title="定时任务说明">

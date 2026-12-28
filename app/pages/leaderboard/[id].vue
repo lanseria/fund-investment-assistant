@@ -4,7 +4,6 @@ import type { Holding, SortableKey } from '~/types/holding'
 import { appName } from '~/constants'
 
 const route = useRoute<'leaderboard-id'>()
-const router = useRouter()
 const userId = Number(route.params.id)
 
 useHead({
@@ -12,7 +11,7 @@ useHead({
 })
 
 // --- 获取用户持仓详情 ---
-const { data: userData, pending, error } = useAsyncData(
+const { data: userData, pending, error, refresh } = useAsyncData(
   `leaderboard-details-${userId}`,
   () => apiFetch<{ holdings: Holding[], summary: any }>(`/api/leaderboard/${userId}`),
 )
@@ -55,57 +54,42 @@ const { locateFund } = useFundLocator()
 </script>
 
 <template>
-  <div class="p-4 lg:p-8 sm:p-6">
-    <!-- 头部区域 -->
-    <header class="mb-6 flex gap-4 items-center">
-      <button
-        class="icon-btn p-2 rounded-full bg-white flex shadow-sm transition-colors items-center justify-center dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700"
-        @click="router.back()"
-      >
-        <div i-carbon-arrow-left class="text-xl" />
-      </button>
-      <div>
-        <h1 class="text-2xl font-bold sm:text-3xl">
-          用户持仓详情
-        </h1>
-        <p class="text-sm text-gray-500 mt-1 dark:text-gray-400">
-          查看该用户的公开持仓及操作记录 (ID: {{ userId }})
-        </p>
+  <PageShell>
+    <PageHeader
+      title="用户持仓详情"
+      :description="`查看该用户的公开持仓及操作记录 (ID: ${userId})`"
+      back-to="/leaderboard"
+      back-label="返回排行榜"
+    />
+
+    <AsyncState
+      :pending="pending"
+      :error="error"
+      @retry="refresh"
+    >
+      <!-- 统计栏与今日操作 -->
+      <div v-if="userData" class="space-y-6">
+        <PortfolioSummaryCard :summary="userData.summary" sse-status="CLOSED" />
+
+        <TodayTransactionsCard :user-id="userId" @locate="locateFund" />
+
+        <!-- 列表数据渲染 -->
+        <HoldingList
+          v-if="displayData.length > 0"
+          :data="displayData"
+          :sort-key="sortKey"
+          :sort-order="sortOrder"
+          :show-actions="false"
+          :target-user-id="userId"
+          @set-sort="handleSetSort"
+        />
+
+        <!-- 持仓空状态 -->
+        <div v-else class="text-gray-400 py-20 text-center card">
+          <div i-carbon-filter-remove class="text-5xl mx-auto mb-4 opacity-30" />
+          <p>该用户暂无持仓数据</p>
+        </div>
       </div>
-    </header>
-
-    <!-- 加载与错误状态 -->
-    <div v-if="pending" class="card flex h-64 items-center justify-center">
-      <div i-carbon-circle-dash class="text-4xl text-primary animate-spin" />
-    </div>
-
-    <div v-else-if="error" class="text-red-500 py-20 text-center card">
-      <div i-carbon-warning-alt class="text-5xl mx-auto mb-4" />
-      <p>加载持仓详情失败: {{ error.message }}</p>
-    </div>
-
-    <!-- 统计栏与今日操作 -->
-    <div v-else-if="userData" class="space-y-6">
-      <PortfolioSummaryCard :summary="userData.summary" sse-status="CLOSED" />
-
-      <TodayTransactionsCard :user-id="userId" @locate="locateFund" />
-
-      <!-- 列表数据渲染 -->
-      <HoldingList
-        v-if="displayData.length > 0"
-        :data="displayData"
-        :sort-key="sortKey"
-        :sort-order="sortOrder"
-        :show-actions="false"
-        :target-user-id="userId"
-        @set-sort="handleSetSort"
-      />
-
-      <!-- 持仓空状态 -->
-      <div v-else class="text-gray-400 py-20 text-center card">
-        <div i-carbon-filter-remove class="text-5xl mx-auto mb-4 opacity-30" />
-        <p>该用户暂无持仓数据</p>
-      </div>
-    </div>
-  </div>
+    </AsyncState>
+  </PageShell>
 </template>

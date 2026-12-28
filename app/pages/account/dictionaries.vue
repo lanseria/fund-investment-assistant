@@ -1,10 +1,17 @@
-<!-- eslint-disable no-alert -->
 <script setup lang="ts">
-import { apiFetch } from '~/utils/api'
+import { appName } from '~/constants'
+import { apiFetch, getErrorMessage } from '~/utils/api'
 
 definePageMeta({
   layout: 'account',
 })
+
+useHead({
+  title: `字典管理 - ${appName}`,
+})
+
+const toast = useToast()
+const { confirm } = useConfirm()
 
 // --- State ---
 const selectedType = ref<string | null>(null)
@@ -75,8 +82,9 @@ async function handleTypeSubmit() {
     // 如果是新增，则自动选中新增的类型
     if (!isEditing)
       selectedType.value = newOrUpdatedType.type
+    toast.success(isEditing ? '字典类型已更新' : '字典类型已新增')
   }
-  catch (e: any) { alert(`操作失败: ${e.data?.statusMessage}`) }
+  catch (e: any) { toast.error(`操作失败: ${getErrorMessage(e)}`) }
 }
 
 async function handleDataSubmit() {
@@ -91,37 +99,51 @@ async function handleDataSubmit() {
 
     isDataModalOpen.value = false
     await refreshData()
+    toast.success(isEditing ? '数据项已更新' : '数据项已新增')
   }
-  catch (e: any) { alert(`操作失败: ${e.data?.statusMessage}`) }
+  catch (e: any) { toast.error(`操作失败: ${getErrorMessage(e)}`) }
 }
 
 async function deleteType(type: string) {
-  if (confirm(`确定删除字典类型 "${type}" 吗？其下的所有数据项将一并被删除！`)) {
-    try {
-      await apiFetch(`/api/admin/dict-types/${type}`, { method: 'DELETE' })
-      selectedType.value = null // 清空选择
-      await refreshTypes()
-    }
-    catch (e: any) { alert(`删除失败: ${e.data?.statusMessage}`) }
+  if (!(await confirm({
+    title: '删除字典类型',
+    message: `确定删除字典类型 "${type}" 吗？`,
+    impacts: ['其下的所有数据项将一并被删除', '此操作不可恢复'],
+    confirmText: type,
+    confirmLabel: '删除类型',
+  }))) {
+    return
   }
+  try {
+    await apiFetch(`/api/admin/dict-types/${type}`, { method: 'DELETE' })
+    selectedType.value = null // 清空选择
+    await refreshTypes()
+    toast.success(`字典类型 ${type} 已删除`)
+  }
+  catch (e: any) { toast.error(`删除失败: ${getErrorMessage(e)}`) }
 }
 
 async function deleteData(id: number) {
-  if (confirm('确定删除此数据项吗？')) {
-    try {
-      await apiFetch(`/api/admin/dict-data/${id}`, { method: 'DELETE' })
-      await refreshData()
-    }
-    catch (e: any) { alert(`删除失败: ${e.data?.statusMessage}`) }
+  if (!(await confirm({
+    title: '删除数据项',
+    message: '确定删除此数据项吗？',
+    impacts: ['此操作不可恢复'],
+    confirmLabel: '删除数据项',
+  }))) {
+    return
   }
+  try {
+    await apiFetch(`/api/admin/dict-data/${id}`, { method: 'DELETE' })
+    await refreshData()
+    toast.success('数据项已删除')
+  }
+  catch (e: any) { toast.error(`删除失败: ${getErrorMessage(e)}`) }
 }
 </script>
 
 <template>
   <div>
-    <h1 class="text-2xl font-bold mb-4">
-      字典管理
-    </h1>
+    <PageHeader title="字典管理" />
     <!-- 限制整体布局高度，为内部滚动做准备 -->
     <div class="flex flex-col gap-6 h-[calc(100vh-220px)] md:flex-row">
       <!-- Left Panel: Dictionary Types (基本不变) -->

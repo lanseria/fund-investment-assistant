@@ -1,4 +1,5 @@
 import { env } from 'node:process'
+import { fileURLToPath } from 'node:url'
 import { appDescription } from './app/constants/index'
 
 const scheduledTasks: Record<string, string[]> = {}
@@ -146,6 +147,7 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-02-04',
   nitro: {
+    errorHandler: fileURLToPath(new URL('./server/error.ts', import.meta.url)),
     scheduledTasks,
     experimental: {
       tasks: true,

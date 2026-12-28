@@ -316,6 +316,20 @@
       "when": 1794210450605,
       "tag": "0044_remove_tier_strategy",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798455020699,
+      "tag": "0045_magical_fabian_cortez",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798464776982,
+      "tag": "0046_light_slyde",
+      "breakpoints": true
     }
   ]
 }
